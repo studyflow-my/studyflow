@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StudyFlow</title>
+  <meta name="description" content="StudyFlow: urus masa, tugasan dan ulang kaji dengan Jadual Pintar dan Mod Fokus untuk pelajar Tingkatan 1–5.">
+  <meta name="theme-color" content="#3d7bff">
+
+  <!-- PWA: manifest & ikon (laluan relatif supaya berfungsi dalam sub-folder) -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="StudyFlow">
+
+  <!-- Fon (dulu @import dalam style.css; kini di sini supaya lebih laju) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== Sprite SVG: maskot kucing & ikon (kod sahaja, tiada imej) ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <clipPath id="catHeadClip"><ellipse cx="100" cy="94" rx="68" ry="56"/></clipPath>
+
+    <symbol id="cat-peek" viewBox="0 0 200 175">
+      <g stroke="#3b2a3f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M34 78 L44 14 L96 46 Z" fill="#f2a85c"/>
+        <path d="M166 78 L156 14 L104 46 Z" fill="#f2a85c"/>
+        <path d="M50 52 L54 32 L74 44 Z" fill="#f7a8b3" stroke="none"/>
+        <path d="M150 52 L146 32 L126 44 Z" fill="#f7a8b3" stroke="none"/>
+        <ellipse cx="100" cy="94" rx="68" ry="56" fill="#fff8ee"/>
+        <g clip-path="url(#catHeadClip)" stroke="none">
+          <path d="M30 40 L100 30 L82 80 Q60 110 30 100 Z" fill="#f2a85c"/>
+          <ellipse cx="150" cy="62" rx="26" ry="20" fill="#f2a85c"/>
+        </g>
+        <ellipse cx="100" cy="94" rx="68" ry="56" fill="none"/>
+        <path d="M66 92 Q77 78 88 92" fill="none"/>
+        <path d="M112 92 Q123 78 134 92" fill="none"/>
+        <path d="M95 102 L105 102 L100 108 Z" fill="#e0707f" stroke-width="3"/>
+        <path d="M86 112 Q100 140 114 112 Q100 116 86 112 Z" fill="#e8505b"/>
+        <path d="M30 100 L58 102 M30 114 L58 108 M170 100 L142 102 M170 114 L142 108" fill="none" stroke-width="3"/>
+      </g>
+      <ellipse cx="60" cy="106" rx="10" ry="6" fill="#ff9aa8" opacity=".75"/>
+      <ellipse cx="140" cy="106" rx="10" ry="6" fill="#ff9aa8" opacity=".75"/>
+      <g stroke="#3b2a3f" stroke-width="4" stroke-linecap="round">
+        <ellipse cx="58" cy="160" rx="24" ry="15" fill="#fff8ee"/>
+        <ellipse cx="142" cy="160" rx="24" ry="15" fill="#fff8ee"/>
+        <path d="M50 152 v7 M60 150 v9 M70 152 v7 M130 152 v7 M140 150 v9 M150 152 v7" fill="none" stroke-width="3"/>
+      </g>
+    </symbol>
+
+    <!-- Kucing melambai dengan beg biru -->
+    <symbol id="cat-wave" viewBox="0 0 220 190">
+      <g stroke="#3b2a3f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M58 150 Q60 120 92 116 H148 Q180 120 182 150 V190 H58 Z" fill="#3d7bff"/>
+        <path d="M84 120 Q120 150 156 120" fill="none" stroke="#2556c9"/>
+        <path d="M176 108 Q196 70 188 40" fill="none" stroke-width="22" stroke="#3b2a3f"/>
+        <path d="M176 108 Q196 70 188 40" fill="none" stroke-width="15" stroke="#fff8ee"/>
+        <circle cx="188" cy="34" r="16" fill="#fff8ee"/>
+        <circle cx="188" cy="36" r="6" fill="#ff9aa8" stroke="none"/>
+      </g>
+      <use href="#cat-peek" x="10" y="0" width="200" height="140"/>
+    </symbol>
+
+    <symbol id="cat-cap" viewBox="0 0 200 175">
+      <use href="#cat-peek" width="200" height="175"/>
+      <g stroke="#3b2a3f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M76 44 V58 Q100 68 124 58 V44" fill="#2b4fb0"/>
+        <path d="M58 34 L100 14 L142 34 L100 54 Z" fill="#1f3a8a"/>
+        <path d="M142 34 V62" fill="none" stroke="#ffc933"/>
+      </g>
+      <circle cx="142" cy="66" r="5" fill="#ffc933" stroke="#3b2a3f" stroke-width="2"/>
+    </symbol>
+
+    <symbol id="cat-sleep" viewBox="0 0 200 100">
+      <g stroke="#3b2a3f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+        <ellipse cx="108" cy="70" rx="86" ry="26" fill="#f2a85c"/>
+        <path d="M30 54 L34 28 L54 42 Z" fill="#f2a85c"/>
+        <path d="M82 54 L78 28 L58 42 Z" fill="#f2a85c"/>
+        <ellipse cx="56" cy="62" rx="34" ry="26" fill="#fff8ee"/>
+        <path d="M40 62 Q46 68 52 62 M62 62 Q68 68 74 62" fill="none" stroke-width="3"/>
+        <path d="M53 70 h6 l-3 4 z" fill="#e0707f" stroke-width="2"/>
+        <ellipse cx="42" cy="88" rx="15" ry="8" fill="#fff8ee"/>
+      </g>
+      <ellipse cx="38" cy="70" rx="7" ry="4" fill="#ff9aa8" opacity=".75"/>
+      <ellipse cx="74" cy="70" rx="7" ry="4" fill="#ff9aa8" opacity=".75"/>
+    </symbol>
+
+    <symbol id="grad-cap" viewBox="0 0 120 90">
+      <g stroke="#17317a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M30 42 V62 Q60 80 90 62 V42" fill="#2a56c6"/>
+        <path d="M6 36 L60 10 L114 36 L60 62 Z" fill="#4a86ff"/>
+        <path d="M100 42 V66" fill="none" stroke="#ffc933"/>
+      </g>
+      <circle cx="100" cy="70" r="5" fill="#ffc933"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- Latar langit (statik: tiada animasi, supaya tidak lag) -->
+<div class="sky" aria-hidden="true">
+  <i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i>
+  <div class="hills"></div>
+</div>
+
+<div class="app">
+
+  <!-- ================= SIDEBAR / NAV BAWAH (telefon) ================= -->
+  <aside class="sidebar">
+    <div class="brand">
+      <svg class="brand__cap" aria-hidden="true"><use href="#grad-cap"/></svg>
+      <span class="brand__text">Study<span>Flow</span></span>
+    </div>
+
+    <nav class="nav" aria-label="Menu utama">
+      <button type="button" class="nav__item is-active" data-nav="home"><span class="nav__icon">🏠</span><span class="nav__label">Utama</span></button>
+      <button type="button" class="nav__item" data-nav="tasks"><span class="nav__icon">✅</span><span class="nav__label">Tugasan</span></button>
+      <button type="button" class="nav__item" data-nav="calendar"><span class="nav__icon">📅</span><span class="nav__label">Kalendar</span></button>
+      <button type="button" class="nav__item" data-nav="stats"><span class="nav__icon">📊</span><span class="nav__label">Statistik</span></button>
+      <button type="button" class="nav__item" data-nav="awards"><span class="nav__icon">🏆</span><span class="nav__label"><span class="lbl-long">Pencapaian</span><span class="lbl-short">Lencana</span></span></button>
+      <button type="button" class="nav__item" data-nav="settings"><span class="nav__icon">⚙️</span><span class="nav__label">Tetapan</span></button>
+    </nav>
+
+    <div class="side-note">Terus belajar, capai impian!</div>
+    <svg class="side-cat" aria-hidden="true"><use href="#cat-sleep"/></svg>
+  </aside>
+
+  <div class="content">
+
+    <!-- ================= HERO (tajuk berubah ikut skrin) ================= -->
+    <header class="hero">
+      <div class="hero__brand"><svg aria-hidden="true"><use href="#grad-cap"/></svg><span>Study<span>Flow</span></span></div>
+      <div class="hero__bubble">
+        <span class="hero__icon" id="heroIcon">👋</span>
+        <div class="hero__text">
+          <h1 id="heroTitle">Hai, Pelajar!</h1>
+          <p id="heroSub">Jom siapkan tugasan hari ini!</p>
+        </div>
+      </div>
+      <svg class="hero__cat" aria-hidden="true"><use href="#cat-wave"/></svg>
+      <div class="hero__tools">
+        <span class="chip chip--streak" title="Streak belajar">🔥 <b data-stat="streak">0</b>&nbsp;hari</span>
+        <button type="button" class="avatar" id="profileBtn" aria-haspopup="dialog" aria-controls="profileModal" aria-label="Buka profil">😺</button>
+      </div>
+    </header>
+
+    <main>
+
+      <!-- ============ SKRIN: BELUM ADA TUGASAN ============ -->
+      <section class="view" data-panel="empty" hidden>
+        <div class="scene">
+          <div class="sign">
+            <svg class="sign__cat" aria-hidden="true"><use href="#cat-peek"/></svg>
+            <div class="sign__board"><p>Belum ada tugasan lagi!</p></div>
+            <svg class="prop prop--books" viewBox="0 0 150 120" aria-hidden="true">
+              <path d="M74 38 Q64 8 40 14 Q48 38 74 38 Z" fill="#58c84a" stroke="#2f7d2a" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M78 38 Q88 10 112 18 Q104 40 78 38 Z" fill="#7bdc5a" stroke="#2f7d2a" stroke-width="3" stroke-linejoin="round"/>
+              <rect x="6" y="70" width="132" height="38" rx="8" fill="#f5a732" stroke="#a85f0a" stroke-width="3"/>
+              <rect x="14" y="80" width="116" height="10" rx="3" fill="#fff3d6"/>
+              <rect x="22" y="38" width="108" height="34" rx="8" fill="#3d7bff" stroke="#1b3f9c" stroke-width="3"/>
+              <rect x="30" y="48" width="92" height="9" rx="3" fill="#eaf1ff"/>
+            </svg>
+            <svg class="prop prop--calendar" viewBox="0 0 110 120" aria-hidden="true">
+              <rect x="8" y="18" width="94" height="92" rx="12" fill="#fff" stroke="#5b86d6" stroke-width="3"/>
+              <path d="M8 40 V30 Q8 18 20 18 H90 Q102 18 102 30 V40 Z" fill="#3d7bff"/>
+              <rect x="28" y="6" width="8" height="22" rx="4" fill="#1b3f9c"/>
+              <rect x="50" y="6" width="8" height="22" rx="4" fill="#1b3f9c"/>
+              <rect x="72" y="6" width="8" height="22" rx="4" fill="#1b3f9c"/>
+              <g fill="#bcd2ff">
+                <rect x="20" y="52" width="16" height="14" rx="3"/><rect x="42" y="52" width="16" height="14" rx="3"/><rect x="64" y="52" width="16" height="14" rx="3"/>
+                <rect x="20" y="74" width="16" height="14" rx="3"/><rect x="42" y="74" width="16" height="14" rx="3"/>
+              </g>
+              <rect x="64" y="74" width="16" height="14" rx="3" fill="#ffc933"/>
+            </svg>
+          </div>
+          <button type="button" class="btn btn--blue btn--cta" data-action="open-builder">+ Tambah Jadual Pertama</button>
+          <button type="button" class="link-btn" data-nav="tasks">atau tambah tugasan biasa →</button>
+        </div>
+      </section>
+
+      <!-- ============ SKRIN: PEMBINA JADUAL ============ -->
+      <section class="view" data-panel="builder" hidden>
+        <div class="card builder-head">
+          <span class="icon-tile icon-tile--lg" style="--c:#ff5a6a;--cd:#d63848">🎯</span>
+          <div>
+            <h2 class="builder-head__title">Jadual Pintar Spaced Repetition</h2>
+            <p class="muted">Ulang kaji secara pintar, ingat lebih lama!</p>
+          </div>
+          <svg class="builder-head__cat" aria-hidden="true"><use href="#cat-cap"/></svg>
+        </div>
+
+        <div class="grid-2">
+          <section class="card">
+            <div class="card__head"><span class="icon-tile" style="--c:#3d7bff;--cd:#2556c9">📖</span><div class="card__titles"><h2>Subjek Anda</h2><p class="muted" id="builderLevel">Subjek Tingkatan 2</p></div></div>
+            <ul class="subject-list" id="subjectList"></ul>
+            <div class="subject-tray" id="subjectTray" hidden></div>
+            <button type="button" class="btn btn--ghost btn--block" id="addSubjectBtn">+ Tambah Subjek</button>
+          </section>
+
+          <div class="stack">
+            <section class="card">
+              <div class="card__head"><span class="icon-tile" style="--c:#ff9f2e;--cd:#d97a0b">⏰</span><h2>Masa &amp; Hari</h2></div>
+              <div class="field-row">
+                <label class="field-label" for="timeSelect">Waktu Ulang Kaji</label>
+                <select id="timeSelect" class="select"></select>
+              </div>
+              <div class="field-row field-row--top">
+                <span class="field-label" id="daysLabel">Hari Ulang Kaji</span>
+                <div class="day-chips" id="dayChips" role="group" aria-labelledby="daysLabel"></div>
+              </div>
+            </section>
+
+            <section class="card card--gold">
+              <div class="gold-tab">✨ Jadual Ulangan Automatik</div>
+              <ol class="repeat-list" id="repeatList"></ol>
+              <p class="hint" id="saveHint" hidden>Pilih sekurang-kurangnya satu hari dan satu subjek.</p>
+            </section>
+          </div>
+        </div>
+
+        <div class="builder-foot">
+          <div class="card tip">
+            <span class="tip__icon">💡</span>
+            <div><b>Tips StudyFlow</b><p class="muted">Ulang kaji pada selang masa yang sesuai untuk ingatan jangka panjang!</p></div>
+          </div>
+          <button type="button" class="btn btn--green btn--cta" id="saveBtn">✔ Simpan Tetapan</button>
+        </div>
+      </section>
+
+      <!-- ============ SKRIN: UTAMA ============ -->
+      <section class="view" data-panel="home" hidden>
+        <div class="metrics">
+          <article class="metric" style="--c:#3d7bff;--cs:#e8f0ff;--cd:#c4d6ff"><span class="metric__icon">📋</span><div class="metric__text"><span>Tugasan Aktif</span><b data-stat="active">0</b></div></article>
+          <article class="metric" style="--c:#3c9a31;--cs:#e6f8e1;--cd:#bfe8b4"><span class="metric__icon">✅</span><div class="metric__text"><span>Sudah Selesai</span><b data-stat="done">0</b></div></article>
+          <article class="metric" style="--c:#d97a0b;--cs:#fff1de;--cd:#ffd9a8"><span class="metric__icon">🔥</span><div class="metric__text"><span>Hari Streak</span><b data-stat="streak">0</b></div></article>
+        </div>
+
+        <div class="grid-main">
+          <section class="card">
+            <div class="card__head">
+              <span class="icon-tile" style="--c:#ff9f2e;--cd:#d97a0b">📋</span>
+              <h2>Tugasan Akan Datang</h2>
+              <button type="button" class="link-btn" data-nav="tasks">Lihat semua ›</button>
+            </div>
+            <ul class="task-list" id="homeTaskList"></ul>
+            <p class="empty-note" id="homeTaskEmpty" hidden>Semua tugasan selesai. Hebat! 🎉</p>
+          </section>
+
+          <!-- MOD FOKUS -->
+          <section class="card focus" aria-labelledby="focusTitle">
+            <div class="card__head"><span class="icon-tile" style="--c:#ff5a6a;--cd:#d63848">🎯</span><h2 id="focusTitle">Mod Fokus</h2></div>
+            <p class="muted">Fokus sekarang, kejayaan kemudian!</p>
+
+            <div class="focus__presets" role="group" aria-label="Pilih masa">
+              <button type="button" class="pill is-active" data-minutes="25" data-mode="focus">Fokus 25m</button>
+              <button type="button" class="pill" data-minutes="5" data-mode="break">Rehat 5m</button>
+              <button type="button" class="pill" data-minutes="15" data-mode="break">Rehat 15m</button>
+            </div>
+
+            <div class="ring" id="ring">
+              <svg viewBox="0 0 200 200" aria-hidden="true">
+                <circle class="ring__track" cx="100" cy="100" r="84" fill="none" stroke="#e3ebff" stroke-width="16"/>
+                <circle class="ring__bar" id="ringBar" cx="100" cy="100" r="84" fill="none" stroke="#3d7bff" stroke-width="16" stroke-linecap="round" transform="rotate(-90 100 100)"/>
+              </svg>
+              <div class="ring__center">
+                <span class="ring__time" id="timerDisplay">25:00</span>
+                <span class="ring__label" id="timerLabel">Sedia untuk fokus</span>
+              </div>
+            </div>
+
+            <div class="focus__actions">
+              <button type="button" class="btn btn--green" id="startBtn">▶ Mula</button>
+              <button type="button" class="btn btn--lav" id="resetBtn">↻ Set Semula</button>
+            </div>
+            <p class="focus__tip" id="motivation">💡 Simpan telefon dan fokus. Kamu boleh!</p>
+            <p class="focus__meta">Keluar dari tab semasa fokus: <b id="distractCount">0</b> kali</p>
+          </section>
+        </div>
+
+        <div class="grid-3">
+          <section class="card">
+            <div class="card__head"><span class="icon-tile" style="--c:#3d7bff;--cd:#2556c9">📅</span><h2>Hari Ini</h2></div>
+            <p class="today-date" data-today-long></p>
+            <ul class="mini-list" id="homeTodayList"></ul>
+          </section>
+
+          <section class="card">
+            <div class="card__head"><span class="icon-tile" style="--c:#58c84a;--cd:#3c9a31">📊</span><h2>Kemajuan Anda</h2></div>
+            <div class="progress">
+              <div class="donut">
+                <svg viewBox="0 0 100 100" aria-hidden="true">
+                  <circle class="donut__track" cx="50" cy="50" r="40" fill="none" stroke="#e3f7dc" stroke-width="12"/>
+                  <circle class="donut__bar" data-donut cx="50" cy="50" r="40" fill="none" stroke="#58c84a" stroke-width="12" stroke-linecap="round" transform="rotate(-90 50 50)"/>
+                </svg>
+                <b class="donut__pct" data-pct>0%</b>
+              </div>
+              <div class="progress__text">
+                <b data-count>0 / 0</b>
+                <span>Tugasan Selesai</span>
+              </div>
+            </div>
+            <p class="bubble" data-progress-msg>Jom mula!</p>
+          </section>
+
+          <section class="card">
+            <div class="card__head">
+              <span class="icon-tile" style="--c:#ffc933;--cd:#e0a400">🏆</span><h2>Pencapaian Terkini</h2>
+              <button type="button" class="link-btn" data-nav="awards">Semua ›</button>
+            </div>
+            <ul class="badge-row" id="homeBadges"></ul>
+          </section>
+        </div>
+      </section>
+
+      <!-- ============ SKRIN: TUGASAN ============ -->
+      <section class="view" data-panel="tasks" hidden>
+        <section class="card card--big">
+          <div class="tasks-head">
+            <span class="icon-tile icon-tile--lg" style="--c:#ff9f2e;--cd:#d97a0b">📋</span>
+            <div class="tasks-head__text">
+              <h2>Tugasan Saya</h2>
+              <p id="taskSummary">0 tugasan · 0 siap · 0 belum siap</p>
+            </div>
+            <div class="date-chip"><span>📅</span><b data-today-short></b></div>
+          </div>
+
+          <div class="filters" id="filters"></div>
+          <ul class="task-list task-list--big" id="taskList"></ul>
+          <p class="empty-note" id="taskEmpty" hidden>Tiada tugasan untuk paparan ini.</p>
+
+          <form id="addForm" class="add-form" hidden>
+            <input id="taskInput" class="input" type="text" placeholder="Contoh: Latihan Matematik Bab 5" maxlength="60" required aria-label="Nama tugasan">
+            <select id="taskSubject" class="select" aria-label="Subjek"></select>
+            <input id="taskDue" class="input" type="date" required aria-label="Tarikh akhir">
+            <button type="submit" class="btn btn--green">Simpan</button>
+          </form>
+
+          <div class="cta-wrap">
+            <button type="button" class="btn btn--blue btn--cta btn--wide" id="toggleAdd">＋ Tambah Tugasan</button>
+          </div>
+        </section>
+      </section>
+
+      <!-- ============ SKRIN: KALENDAR ============ -->
+      <section class="view" data-panel="calendar" hidden>
+        <div class="cal-layout">
+
+          <!-- (A) Jadual BELUM dibuat: grid sebulan -->
+          <section class="card cal" id="calMonthCard">
+            <div class="cal__nav">
+              <button type="button" class="round-btn" id="calPrev" aria-label="Bulan sebelum">‹</button>
+              <h2 id="calMonthTitle">November 2026</h2>
+              <button type="button" class="round-btn" id="calNext" aria-label="Bulan seterusnya">›</button>
+            </div>
+            <div class="cal__week" aria-hidden="true">
+              <span>Isn</span><span>Sel</span><span>Rab</span><span>Kha</span><span>Jum</span><span class="we">Sab</span><span class="we">Ahd</span>
+            </div>
+            <div class="cal__grid" id="calGrid"></div>
+            <div class="cal__legend">
+              <span><i class="dot dot--green"></i>Hari belajar</span>
+              <span><i class="dot dot--pink"></i>Tugasan / Kuiz</span>
+              <span><i class="dot dot--blue"></i>Ulang kaji (Spaced Repetition)</span>
+            </div>
+          </section>
+
+          <!-- (B) Jadual SUDAH dibuat: hari & tarikh hari ini sahaja -->
+          <section class="card today-big" id="calTodayCard" hidden>
+            <span class="today-big__day" id="bigDay">Rabu</span>
+            <span class="today-big__num" id="bigNum">25</span>
+            <span class="today-big__month" id="bigMonth">November 2026</span>
+            <svg class="today-big__cat" aria-hidden="true"><use href="#cat-sleep"/></svg>
+          </section>
+
+          <div class="stack">
+            <section class="card">
+              <div class="card__head">
+                <span class="icon-tile" style="--c:#3d7bff;--cd:#2556c9">🗓️</span>
+                <div class="card__titles">
+                  <h2 id="dayListTitle">Jadual Hari Ini</h2>
+                  <p class="muted" id="dayListDate"></p>
+                </div>
+              </div>
+              <ul class="sched-list" id="dayList"></ul>
+              <p class="empty-note" id="dayEmpty" hidden>Tiada jadual pada hari ini. 😺</p>
+              <button type="button" class="btn btn--blue btn--block" data-action="open-builder" id="calBuilderBtn">＋ Tambah Jadual</button>
+              <button type="button" class="btn btn--green btn--block ics-btn" data-action="export-ics">📅 Tambah ke Kalendar Telefon</button>
+              <button type="button" class="btn btn--ghost btn--block test-remind-btn" data-action="test-remind">🔔 Uji Peringatan</button>
+            </section>
+
+            <section class="card">
+              <div class="card__head"><span class="icon-tile" style="--c:#ff5a6a;--cd:#d63848">🎯</span><h2>Fokus Bulan Ini</h2></div>
+              <div class="meter">
+                <div class="meter__track"><div class="meter__fill" id="monthFill"></div></div>
+                <b id="monthText">0 / 12 hari</b>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SKRIN: STATISTIK ============ -->
+      <section class="view" data-panel="stats" hidden>
+        <div class="metrics">
+          <article class="metric" style="--c:#7b5cff;--cs:#efeaff;--cd:#d6cbff"><span class="metric__icon">✔️</span><div class="metric__text"><span>Tugasan Selesai</span><b data-stat="done">0</b></div></article>
+          <article class="metric" style="--c:#d98a00;--cs:#fff5d6;--cd:#ffe08a"><span class="metric__icon">⏰</span><div class="metric__text"><span>Jumlah Masa Belajar</span><b data-focus-total>0m</b></div></article>
+          <article class="metric" style="--c:#e0457b;--cs:#ffe8f0;--cd:#ffc6d9"><span class="metric__icon">🎯</span><div class="metric__text"><span>Kadar Pencapaian</span><b data-pct>0%</b></div></article>
+        </div>
+
+        <div class="grid-main">
+          <section class="card">
+            <div class="card__head">
+              <span class="icon-tile" style="--c:#3d7bff;--cd:#2556c9">📊</span><h2>Graf Kemajuan Belajar</h2>
+              <span class="soft-chip">Minggu Ini</span>
+            </div>
+            <div class="chart" id="chart">
+              <div class="chart__y" id="chartY"></div>
+              <div class="chart__bars" id="chartBars"></div>
+            </div>
+          </section>
+
+          <section class="card card--streak">
+            <div class="card__head"><span class="streak-flame">🔥</span><h2>Streak Belajar</h2></div>
+            <p class="streak-big"><b data-stat="streak">0</b> Hari</p>
+            <p class="streak-sub">Berturut-turut!</p>
+            <div class="flames" id="flames"></div>
+          </section>
+        </div>
+
+        <div class="grid-main">
+          <section class="card">
+            <div class="card__head">
+              <span class="icon-tile" style="--c:#ffc933;--cd:#e0a400">🏆</span><h2>Pencapaian Saya</h2>
+              <button type="button" class="link-btn" data-nav="awards">Lihat semua ›</button>
+            </div>
+            <ul class="badge-row" id="statBadges"></ul>
+          </section>
+
+          <section class="card">
+            <div class="card__head"><span class="icon-tile" style="--c:#ff5a6a;--cd:#d63848">🎯</span><h2>Matlamat Bulan Ini</h2></div>
+            <div class="goal">
+              <b>Selesai 40 tugasan</b>
+              <div class="meter__track"><div class="meter__fill" id="goalFill"></div></div>
+              <span id="goalText">0 / 40</span>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ============ SKRIN: PENCAPAIAN ============ -->
+      <section class="view" data-panel="awards" hidden>
+        <section class="card aw-head">
+          <div class="aw-profile">
+            <span class="aw-avatar" aria-hidden="true">😺<i>👑</i></span>
+            <div><b id="awName">Pelajar</b><span id="awLevelText">Tingkatan 2</span></div>
+          </div>
+          <div class="aw-box aw-level">
+            <span class="aw-box__icon" aria-hidden="true">⭐</span>
+            <div class="aw-level__body">
+              <b id="awLevel">Level 1</b>
+              <div class="award__track"><div class="aw-xp" id="awXpFill"></div></div>
+              <span id="awXp">0 / 300 XP</span>
+            </div>
+          </div>
+          <div class="aw-box">
+            <span class="aw-box__icon aw-coin" aria-hidden="true">★</span>
+            <div><b id="awCount">0 / 12</b><span>Lencana Dikumpul</span></div>
+          </div>
+        </section>
+
+        <div class="tabs" id="awardTabs" role="group" aria-label="Kategori lencana"></div>
+        <ul class="award-grid" id="badgeGrid"></ul>
+
+        <section class="card rarity-key" aria-label="Tahap kelangkaan">
+          <b class="rarity-key__title">Tahap Kelangkaan</b>
+          <div><span class="rarity" style="--r:#8a90a6">★ Common</span><small>Mudah dicapai</small></div>
+          <div><span class="rarity" style="--r:#2f7bff">★ Rare</span><small>Sederhana mencabar</small></div>
+          <div><span class="rarity" style="--r:#a24bf0">♛ Epic</span><small>Lebih mencabar</small></div>
+          <div><span class="rarity" style="--r:#f2a100">♛ Legendary</span><small>Pencapaian tertinggi</small></div>
+          <div><span class="rarity" style="--r:#5b4fe0">? Mystery</span><small>Cabaran rahsia</small></div>
+        </section>
+      </section>
+
+      <!-- ============ SKRIN: TETAPAN ============ -->
+      <section class="view" data-panel="settings" hidden>
+        <div class="grid-2">
+          <section class="card">
+            <div class="card__head"><span class="icon-tile" style="--c:#3d7bff;--cd:#2556c9">👤</span><h2>Profil</h2></div>
+            <form id="settingsForm" class="settings-form">
+              <label class="field-label" for="nameInput">Nama</label>
+              <input id="nameInput" class="input" type="text" maxlength="24" placeholder="Nama anda">
+              <label class="field-label" for="levelSelect">Tingkatan</label>
+              <select id="levelSelect" class="select"></select>
+              <button type="submit" class="btn btn--green">Simpan Profil</button>
+            </form>
+          </section>
+
+          <section class="card">
+            <div class="card__head"><span class="icon-tile" style="--c:#9b8cff;--cd:#7262e0">⚙️</span><h2>Jadual &amp; Data</h2></div>
+            <p class="muted">Ubah subjek, waktu dan hari ulang kaji anda.</p>
+            <button type="button" class="btn btn--blue btn--block" data-action="open-builder">📅 Ubah Jadual Pintar</button>
+            <p class="muted spaced">Padam semua tugasan dan mula semula dari kosong.</p>
+            <button type="button" class="btn btn--red btn--block" id="resetAllBtn">🗑️ Padam Semua Data</button>
+          </section>
+
+          <!-- Peringatan Waktu Belajar -->
+          <section class="card remind-card">
+            <div class="card__head"><span class="icon-tile" style="--c:#ff9f2e;--cd:#d97a0b">🔔</span><h2>Peringatan Waktu Belajar</h2></div>
+            <label class="switch-row">
+              <span><b>Peringatan automatik</b><small>Semak jadual setiap 20 saat</small></span>
+              <input type="checkbox" class="switch" id="remindOn" checked>
+            </label>
+            <label class="switch-row">
+              <span><b>Bunyi lembut</b><small>Bunyi "ding" ringkas bila waktu belajar tiba</small></span>
+              <input type="checkbox" class="switch" id="remindSoundOn" checked>
+            </label>
+            <div class="field-row">
+              <label class="field-label" for="remindLead">Ingatkan saya</label>
+              <select id="remindLead" class="select">
+                <option value="0">Tepat pada waktunya</option>
+                <option value="5">5 minit awal</option>
+                <option value="10">10 minit awal</option>
+              </select>
+            </div>
+            <p class="remind-next" id="remindNext">Sesi seterusnya: –</p>
+            <button type="button" class="btn btn--blue btn--block" data-action="test-remind">🔔 Uji Peringatan</button>
+
+            <div class="ics-box">
+              <b>📱 Peringatan walaupun StudyFlow ditutup</b>
+              <p>Muat turun jadual sebagai fail kalendar (.ics), kemudian buka fail itu di telefon. Kalendar telefon akan memberi notifikasi setiap sesi.</p>
+              <p class="ics-box__info" id="icsInfo">0 sesi akan datang boleh dieksport.</p>
+              <button type="button" class="btn btn--green btn--block" data-action="export-ics">📅 Tambah ke Kalendar Telefon</button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- ============ MODAL PROFIL ============ -->
+<div class="modal" id="profileModal" hidden>
+  <div class="modal__box" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+    <div class="modal__tab" id="profileTitle">👤 Profil Saya</div>
+    <button type="button" class="modal__close" data-close aria-label="Tutup">✕</button>
+
+    <div id="profileMain">
+    <div class="profile-hero">
+      <i class="cloud cloud--sm p1"></i><i class="cloud cloud--sm p2"></i>
+      <svg class="profile-hero__cat" aria-hidden="true"><use href="#cat-cap"/></svg>
+      <div class="profile-hero__info">
+        <div class="profile-name">
+          <h2 id="profileName">Pelajar</h2>
+          <input id="profileNameInput" class="input" type="text" maxlength="24" aria-label="Nama" hidden>
+          <button type="button" class="edit-btn" id="editNameBtn" aria-label="Ubah nama">✏️</button>
+        </div>
+        <label class="level-pill">
+          <span aria-hidden="true">🎓</span>
+          <span class="sr-only">Tingkatan</span>
+          <select id="profileLevel"></select>
+        </label>
+      </div>
+    </div>
+
+    <div class="profile-body">
+      <!-- Subjek dengan usaha tertinggi + butang Subjek -->
+      <section class="top-subj" aria-labelledby="topSubjTitle">
+        <span class="top-subj__tab" id="topSubjTitle">👑 Subjek Usaha Tertinggi</span>
+        <div class="top-subj__row">
+          <span class="task__icon" id="topSubjIcon" aria-hidden="true">🧮</span>
+          <div class="top-subj__body">
+            <div class="top-subj__line"><b id="topSubjName">Matematik</b><span><b id="topSubjPct">0%</b><small>Usaha</small></span></div>
+            <div class="award__track"><div class="top-subj__fill" id="topSubjFill"></div></div>
+            <small class="top-subj__note" id="topSubjNote" hidden>Nilai contoh · siapkan tugasan untuk data sebenar</small>
+          </div>
+          <button type="button" class="btn btn--blue top-subj__btn" id="subjectBtn" aria-controls="subjPanel">📚 Subjek ›</button>
+        </div>
+      </section>
+
+      <div class="profile-stats profile-stats--3">
+        <div class="pstat pstat--pink"><span class="pstat__icon">🔥</span><div><small>Streak Belajar</small><b id="profileStreak">0 hari</b></div></div>
+        <div class="pstat pstat--green"><span class="pstat__icon">⏱️</span><div><small>Jumlah Jam Fokus</small><b id="profileHours">0 jam</b></div></div>
+        <div class="pstat pstat--blue"><span class="pstat__icon">📊</span><div><small>Tugasan Selesai</small><b id="profileDone">0 / 0</b></div></div>
+      </div>
+      <div class="card__head">
+        <span class="streak-flame">🏆</span><h2>Lencana Pencapaian</h2>
+        <button type="button" class="soft-chip soft-chip--btn" data-nav="awards" data-close>Lihat semua ›</button>
+      </div>
+      <ul class="badge-row badge-row--5" id="profileBadges"></ul>
+      <button type="button" class="btn btn--ghost btn--block profile-settings" data-nav="settings" data-close>⚙️ Tetapan</button>
+    </div>
+    </div><!-- /profileMain -->
+
+    <!-- Senarai Subjek Saya (hanya bila butang "Subjek" ditekan) -->
+    <section class="subj-panel" id="subjPanel" aria-labelledby="subjPanelTitle" hidden>
+      <div class="subj-panel__head">
+        <span class="subj-panel__icon" aria-hidden="true">📚</span>
+        <div class="card__titles">
+          <h2 id="subjPanelTitle">Senarai Subjek Saya</h2>
+          <p class="muted" id="subjPanelLevel">Tingkatan 2</p>
+        </div>
+        <button type="button" class="modal__close subj-panel__close" id="subjPanelClose" aria-label="Tutup senarai subjek">✕</button>
+      </div>
+      <p class="subj-panel__note" id="subjPanelNote" hidden>📝 Belum ada tugasan, jadi peratusan di bawah ialah nilai contoh.</p>
+      <ul class="subj-list" id="subjPanelList"></ul>
+    </section>
+  </div>
+</div>
+
+<!-- ============ POP-UP LENCANA BAHARU ============ -->
+<div class="pop" id="badgePop" hidden>
+  <div class="pop__box" id="popBox" role="alertdialog" aria-modal="true" aria-labelledby="popTitle" aria-describedby="popHow">
+    <div class="pop__rays" aria-hidden="true"></div>
+    <p class="pop__title" id="popTitle">🎉 Tahniah! Lencana Baharu!</p>
+    <div class="pop__badge" id="popBadge"></div>
+    <span class="rarity" id="popRarity">★ Common</span>
+    <h2 class="pop__name" id="popName">Langkah Pertama</h2>
+    <p class="pop__how" id="popHow"></p>
+    <button type="button" class="btn btn--green btn--cta" id="popOk">Hebat! 🎉</button>
+    <small class="pop__more" id="popMore"></small>
+  </div>
+</div>
+
+<!-- ============ BANNER PERINGATAN WAKTU BELAJAR ============ -->
+<div class="remind" id="remindBanner" role="alertdialog" aria-labelledby="remindTitle" aria-describedby="remindWhen" hidden>
+  <div class="remind__top">
+    <span class="remind__bell" aria-hidden="true">⏰</span>
+    <div class="remind__text">
+      <p class="remind__kicker" id="remindKicker">🔔 Masa untuk belajar!</p>
+      <h2 class="remind__title" id="remindTitle">Matematik</h2>
+      <p class="remind__when" id="remindWhen">Hari ini · 20:00 – 21:00</p>
+    </div>
+    <button type="button" class="remind__sound" id="remindSound" aria-pressed="true" aria-label="Matikan bunyi peringatan">🔊</button>
+  </div>
+  <ul class="remind__list" id="remindList"></ul>
+  <div class="remind__actions">
+    <button type="button" class="btn btn--green" id="remindFocus">▶ Mula Fokus</button>
+    <button type="button" class="btn btn--ghost" id="remindSnooze">⏰ Tunda 5m</button>
+    <button type="button" class="btn btn--lav" id="remindClose">✕ Tutup</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="script.js"></script>
+<script>
+  // Daftar service worker (hanya di laman HTTPS / localhost; diabaikan di CodePen & file://)
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => { /* aplikasi tetap berfungsi tanpa SW */ });
+    });
+  }
+</script>
+</body>
+</html>

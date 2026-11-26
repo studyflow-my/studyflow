@@ -1,0 +1,1353 @@
+/* ======================================================
+   StudyFlow – logik aplikasi (JavaScript biasa, tiada pustaka)
+   ====================================================== */
+(() => {
+  "use strict";
+
+  /* ---------------- DATA TETAP ---------------- */
+  /* Katalog subjek (KSSM). id lama (mat, sai, sej, …) dikekalkan supaya tugasan tersimpan tidak rosak. */
+  const SUBJECTS = {
+    bm:      { name: "Bahasa Melayu",          tag: "BM",          emoji: "✏️", c: "#ff9f2e", cd: "#d97a0b" },
+    bi:      { name: "Bahasa Inggeris",        tag: "BI",          emoji: "🔤", c: "#14b8a6", cd: "#0f8f81" },
+    mat:     { name: "Matematik",              tag: "Matematik",   emoji: "🧮", c: "#3d7bff", cd: "#2556c9" },
+    sai:     { name: "Sains",                  tag: "Sains",       emoji: "🧪", c: "#a259ff", cd: "#7b35d6" },
+    sej:     { name: "Sejarah",                tag: "Sejarah",     emoji: "📜", c: "#ff5a6a", cd: "#d63848" },
+    pi:      { name: "Pendidikan Islam",       tag: "P. Islam",    emoji: "🕌", c: "#22a06b", cd: "#167a50" },
+    pm:      { name: "Pendidikan Moral",       tag: "P. Moral",    emoji: "🤝", c: "#ec4899", cd: "#be2f77" },
+    pjpk:    { name: "Pendidikan Jasmani dan Pendidikan Kesihatan (PJPK)", tag: "PJPK", emoji: "⚽", c: "#f97316", cd: "#c2560c" },
+    rbt:     { name: "Reka Bentuk dan Teknologi (RBT)", tag: "RBT",  emoji: "🛠️", c: "#64748b", cd: "#475569" },
+    ask:     { name: "Asas Sains Komputer (ASK)", tag: "ASK",       emoji: "💻", c: "#0891b2", cd: "#0e6f8a" },
+    geo:     { name: "Geografi",               tag: "Geografi",    emoji: "🌏", c: "#0ea5e9", cd: "#0a7fb5" },
+    psv:     { name: "Pendidikan Seni Visual", tag: "PSV",         emoji: "🎨", c: "#e879f9", cd: "#b54bc8" },
+    muzik:   { name: "Pendidikan Muzik",       tag: "Muzik",       emoji: "🎵", c: "#8b5cf6", cd: "#5b30c9" },
+    arab:    { name: "Bahasa Arab",            tag: "B. Arab",     emoji: "🌙", c: "#059669", cd: "#04704f" },
+    antara:  { name: "Bahasa Antarabangsa (Cina / Tamil / lain-lain)", tag: "B. Antarabangsa", emoji: "🗣️", c: "#f43f5e", cd: "#c22a46" },
+    fiz:     { name: "Fizik",                  tag: "Fizik",       emoji: "⚛️", c: "#2563eb", cd: "#1d4bb8" },
+    kim:     { name: "Kimia",                  tag: "Kimia",       emoji: "⚗️", c: "#65a30d", cd: "#4d7c0f" },
+    bio:     { name: "Biologi",                tag: "Biologi",     emoji: "🌿", c: "#10b981", cd: "#0b8a60" },
+    am:      { name: "Matematik Tambahan",     tag: "Add Math",    emoji: "📐", c: "#6366f1", cd: "#4547c9" },
+    tani:    { name: "Sains Pertanian",        tag: "Pertanian",   emoji: "🌾", c: "#84cc16", cd: "#5f9a0c" },
+    cipta:   { name: "Reka Cipta",             tag: "Reka Cipta",  emoji: "💡", c: "#eab308", cd: "#b38706" },
+    jurutera:{ name: "Pengajian Kejuruteraan (Awam / Elektrik / Mekanikal)", tag: "Kejuruteraan", emoji: "⚙️", c: "#78716c", cd: "#57534e" },
+    lukisan: { name: "Lukisan Kejuruteraan",   tag: "Lukisan Kej.", emoji: "📏", c: "#0284c7", cd: "#0369a1" },
+    akaun:   { name: "Prinsip Akaun",          tag: "Akaun",       emoji: "🧾", c: "#16a34a", cd: "#11803a" },
+    eko:     { name: "Ekonomi",                tag: "Ekonomi",     emoji: "📈", c: "#d946ef", cd: "#a530b8" },
+    niaga:   { name: "Perniagaan / Pengajian Keusahawanan", tag: "Perniagaan", emoji: "💼", c: "#b45309", cd: "#8a3f07" },
+    sastera: { name: "Kesusasteraan",          tag: "Sastera",     emoji: "📚", c: "#db2777", cd: "#a81d5c" },
+    btambah: { name: "Bahasa Tambahan",        tag: "B. Tambahan", emoji: "💬", c: "#06b6d4", cd: "#0789a0" },
+    pqs:     { name: "Pendidikan Al-Quran dan As-Sunnah", tag: "PQS", emoji: "📗", c: "#15803d", cd: "#0f5f2d" },
+    psi:     { name: "Pendidikan Syariah Islamiah", tag: "PSI",    emoji: "🕋", c: "#0f766e", cd: "#0a5952" }
+  };
+
+  /* Subjek ikut tingkatan, dalam susunan senarai KSSM yang diberi */
+  const LEVEL_SUBJECTS = {
+    lower: ["bm", "bi", "mat", "sai", "sej", "pi", "pm", "pjpk", "rbt", "ask", "geo", "psv", "muzik", "arab", "antara"],
+    upper: ["bm", "bi", "mat", "sai", "sej", "pi", "pm", "pjpk", "fiz", "kim", "bio", "am", "tani", "cipta", "jurutera",
+            "lukisan", "akaun", "eko", "niaga", "geo", "psv", "sastera", "btambah", "pqs", "psi", "arab"]
+  };
+
+  /* Cara belajar (dipapar HANYA dalam senarai butang "Subjek" di modal Profil) */
+  const METHOD_INFO = {
+    "Feynman Method":     "🎓",
+    "Feynman Technique":  "🎓",
+    "Practice Question":  "🎯",
+    "Active Recall":      "💡",
+    "SQ3R Method":        "📖",
+    "Blurting Method":    "🧠",
+    "Active Recall & Practice Question": "💡"
+  };
+  const METHODS = {
+    lower: {
+      bm: "Feynman Method", bi: "Feynman Method", mat: "Practice Question", sai: "Active Recall", sej: "SQ3R Method",
+      pi: "Active Recall", pm: "Active Recall", pjpk: "Active Recall", rbt: "Practice Question", ask: "Practice Question",
+      geo: "Active Recall", psv: "Active Recall", muzik: "Active Recall", arab: "Practice Question", antara: "Feynman Technique"
+    },
+    upper: {
+      bm: "Feynman Method", bi: "Feynman Method", mat: "Practice Question", sai: "Active Recall", sej: "SQ3R Method",
+      pi: "Active Recall", pm: "Active Recall", pjpk: "Active Recall", fiz: "Practice Question", kim: "Active Recall",
+      bio: "Blurting Method", am: "Practice Question", tani: "Active Recall", cipta: "Practice Question",
+      jurutera: "Practice Question", lukisan: "Practice Question", akaun: "Practice Question",
+      eko: "Active Recall & Practice Question", niaga: "Active Recall", geo: "Active Recall", psv: "Active Recall",
+      sastera: "Feynman Method", btambah: "Feynman Method", pqs: "Active Recall", psi: "Active Recall", arab: "Practice Question"
+    }
+  };
+  // Nilai contoh usaha (%) bila belum ada sebarang tugasan subjek
+  const SAMPLE_EFFORT = [85, 78, 76, 72, 68, 64, 60, 55, 50, 46, 42, 38, 35, 30, 26];
+
+  const HARI = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"];
+  const HARI_PENDEK = ["Ahd", "Isn", "Sel", "Rab", "Kha", "Jum", "Sab"];
+  const BULAN = ["Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"];
+  const BULAN_PENDEK = ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogo", "Sep", "Okt", "Nov", "Dis"];
+  const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]; // Isnin dahulu
+  const REVIEW_GAPS = [1, 3, 7];           // Ulangan 1, 2, 3 (hari selepas sesi pertama)
+  const MONTH_GOAL_TASKS = 40;
+  const MONTH_GOAL_DAYS = 12;
+
+  /* Lencana: rarity = common | rare | epic | legendary | mystery
+     cat = belajar | disiplin | fokus | khas
+     prog(s) = kemajuan semasa, goal = sasaran */
+  const BADGES = [
+    { id: "first",    name: "Langkah Pertama",    icon: "🌱", rarity: "common",    cat: "belajar",  c: "#58c84a", cd: "#2f8a25",
+      tagline: "Mula perjalanan belajar anda!",       how: "Selesaikan 1 tugasan pertama.",                       goal: 1,   prog: s => s.done },
+    { id: "ninja",    name: "Fokus Ninja",        icon: "⏱️", rarity: "common",    cat: "fokus",    c: "#3d8bff", cd: "#1f5fcf",
+      tagline: "Kekal fokus tanpa gangguan.",         how: "Selesaikan 1 sesi Fokus (25 minit).",                 goal: 1,   prog: s => s.sessions },
+    { id: "daily",    name: "Rajin Harian",       icon: "✅", rarity: "common",    cat: "disiplin", c: "#9b6bff", cd: "#6a3fd6",
+      tagline: "Sikit-sikit setiap hari.",            how: "Belajar 3 hari berturut-turut.",                      goal: 3,   prog: s => s.streak },
+    { id: "streak7",  name: "Streak Master",      icon: "🔥", rarity: "rare",      cat: "disiplin", c: "#ff6a2b", cd: "#c9420c",
+      tagline: "Konsisten belajar setiap hari!",      how: "Belajar dan lengkapi tugasan selama 7 hari berturut-turut.", goal: 7, prog: s => s.streak },
+    { id: "subject",  name: "Master Subjek",      icon: "🎓", rarity: "rare",      cat: "belajar",  c: "#14b8a6", cd: "#0b8577",
+      tagline: "Hebat dalam satu subjek!",            how: "Selesaikan 10 tugasan dalam satu subjek.",            goal: 10,  prog: s => s.bestSubject },
+    { id: "king",     name: "Raja Tugasan",       icon: "📚", rarity: "rare",      cat: "belajar",  c: "#8b5cf6", cd: "#5b30c9",
+      tagline: "Pro dalam mengurus tugasan!",         how: "Selesaikan 50 tugasan keseluruhan.",                  goal: 50,  prog: s => s.done },
+    { id: "memory",   name: "Memory Master",      icon: "🧠", rarity: "epic",      cat: "belajar",  c: "#ff5fa2", cd: "#cc2f72",
+      tagline: "Ulang kaji dengan lebih bijak!",      how: "Lengkapkan 10 sesi Spaced Repetition (ulangan berkala).", goal: 10, prog: s => s.reviewDone },
+    { id: "streak30", name: "Streak 30 Hari",     icon: "📅", rarity: "epic",      cat: "disiplin", c: "#ef4444", cd: "#b91c1c",
+      tagline: "Rutin belajar yang mantap!",          how: "Kekalkan rutin belajar selama 30 hari berturut-turut.", goal: 30, prog: s => s.streak },
+    { id: "legend",   name: "Fokus Legend",       icon: "⏳", rarity: "epic",      cat: "fokus",    c: "#7c3aed", cd: "#4c1d95",
+      tagline: "Komited dan disiplin dalam belajar.", how: "Kumpul 100 jam fokus keseluruhan.",                   goal: 100, prog: s => Math.floor(s.focusSec / 3600) },
+    { id: "champion", name: "StudyFlow Champion", icon: "👑", rarity: "legendary", cat: "khas",     c: "#ffb020", cd: "#c77700",
+      tagline: "Pencapaian istimewa buat pelajar cemerlang!", how: "Selesaikan 100 tugasan keseluruhan.",           goal: 100, prog: s => s.done },
+    { id: "secret",   name: "Lencana Rahsia",     icon: "🥷", rarity: "mystery",   cat: "khas",     c: "#4f46e5", cd: "#312e81",
+      tagline: "Ada kejutan istimewa di sebaliknya!", how: "Selesaikan cabaran khas (rahsia) di StudyFlow.",       goal: 1,   prog: s => s.perfect,
+      reveal: "Habiskan sesi Fokus 25m tanpa keluar tab langsung!" },
+    { id: "legenda",  name: "Legenda StudyFlow",  icon: "🏆", rarity: "legendary", cat: "khas",     c: "#f59e0b", cd: "#b45309",
+      tagline: "Kumpul semua!",                       how: "Kumpul semua lencana utama.",                         goal: 10,  prog: s => s.mainEarned }
+  ];
+  const RARITY = {
+    common:    { label: "Common",    icon: "★", c: "#8a90a6" },
+    rare:      { label: "Rare",      icon: "★", c: "#2f7bff" },
+    epic:      { label: "Epic",      icon: "♛", c: "#a24bf0" },
+    legendary: { label: "Legendary", icon: "♛", c: "#f2a100" },
+    mystery:   { label: "Mystery",   icon: "?", c: "#5b4fe0" }
+  };
+  const CATS = [["all", "▦ Semua"], ["belajar", "📖 Belajar"], ["disiplin", "🎯 Disiplin"], ["fokus", "⏱️ Fokus"], ["khas", "👑 Khas"]];
+
+  const MOTIVATION = [
+    "💡 Simpan telefon dan fokus. Kamu boleh!",
+    "🚀 Sikit-sikit, lama-lama jadi bukit!",
+    "🧠 Otak kamu sedang jadi lebih kuat!",
+    "🌟 Fokus 25 minit, rehat 5 minit. Teruskan!",
+    "🔥 Jangan berhenti, kejayaan dah dekat!"
+  ];
+
+  const HERO = {
+    home:     { icon: "👋", title: n => `Hai, ${n}!`,      sub: "Jom siapkan tugasan hari ini!" },
+    empty:    { icon: "👋", title: n => `Hai, ${n}!`,      sub: "Mula dengan membina jadual pertama kamu." },
+    builder:  { icon: "🎯", title: () => "Jadual Pintar",  sub: "Pilih subjek, waktu dan hari ulang kaji." },
+    tasks:    { icon: "📋", title: () => "Tugasan Saya",   sub: "Tandakan selesai bila dah siap!" },
+    calendar: { icon: "📅", title: () => "Kalendar Belajar", sub: "Lihat jadual kamu dan hari belajar." },
+    stats:    { icon: "📈", title: () => "Statistik Belajar", sub: "Lihat kemajuan, streak dan pencapaian anda!" },
+    awards:   { icon: "🏆", title: () => "Pencapaian",     sub: "Kumpul semua lencana!" },
+    settings: { icon: "⚙️", title: () => "Tetapan",        sub: "Urus profil dan jadual kamu." }
+  };
+
+  /* ---------------- PEMBANTU TARIKH ---------------- */
+  const pad = n => String(n).padStart(2, "0");
+  const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; // ikut waktu tempatan
+  const parseKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+  const todayKey = () => keyOf(new Date());
+  const diffDays = (a, b) => Math.round((parseKey(a) - parseKey(b)) / 864e5);
+  const fmtLong = d => `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]}`;
+  const fmtShortY = d => `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN_PENDEK[d.getMonth()]} ${d.getFullYear()}`;
+  const fmtShort = d => `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN_PENDEK[d.getMonth()]}`;
+  const addHour = t => { const [h, m] = t.split(":").map(Number); return `${pad((h + 1) % 24)}:${pad(m)}`; };
+
+  function relDay(k) {
+    const n = diffDays(k, todayKey());
+    if (n === 0) return "Hari ini";
+    if (n === 1) return "Esok";
+    if (n === -1) return "Semalam";
+    if (n > 1 && n < 7) return HARI[parseKey(k).getDay()];
+    const d = parseKey(k);
+    return `${d.getDate()} ${BULAN_PENDEK[d.getMonth()]}`;
+  }
+
+  function fmtDur(sec) {
+    const m = Math.floor(sec / 60);
+    const h = Math.floor(m / 60);
+    if (h === 0) return `${m}m`;
+    return `${h}j ${pad(m % 60)}m`;
+  }
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const subj = id => SUBJECTS[id] || SUBJECTS.mat;
+  const levelGroup = (lv = state.level) => (Number(lv) <= 3 ? "lower" : "upper");
+  const levelSubjects = () => LEVEL_SUBJECTS[levelGroup()];
+
+  /* Usaha setiap subjek = tugasan siap ÷ jumlah tugasan subjek itu.
+     Jika belum ada tugasan langsung bagi subjek tingkatan ini, guna nilai contoh. */
+  function subjectEfforts() {
+    const ids = levelSubjects();
+    const rows = ids.map(id => {
+      const list = state.tasks.filter(t => t.subject === id);
+      const done = list.filter(t => t.done).length;
+      return { id, done, total: list.length, pct: list.length ? Math.round((done / list.length) * 100) : 0 };
+    });
+    const sample = rows.every(r => r.total === 0);
+    if (sample) rows.forEach((r, i) => { r.pct = SAMPLE_EFFORT[i] ?? 20; });
+    rows.sort((a, b) => (b.pct - a.pct) || (b.done - a.done) || (b.total - a.total));
+    return { rows, sample };
+  }
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  /* ---------------- KEADAAN (STATE) + SIMPANAN ---------------- */
+  const STORE_KEY = "studyflow-v2";
+  const freshState = () => ({
+    name: "Pelajar",
+    level: "2",
+    subjects: ["mat", "sej", "sai"],
+    time: "20:00",
+    days: [1, 3, 5],
+    scheduled: false,
+    tasks: [],          // {id,title,subject,due,time,kind:'review'|'manual',done,doneOn}
+    focusLog: {},       // { 'YYYY-MM-DD': saat fokus }
+    sessions: 0,        // sesi Fokus 25m yang habis
+    perfect: 0,         // sesi fokus habis tanpa keluar tab (cabaran rahsia)
+    earned: {},         // { idLencana: masa diperoleh } – kekal walaupun streak putus
+    remind: { on: true, sound: true, lead: 0 },   // tetapan peringatan waktu belajar
+    reminded: {}        // { idTugasan: true } – slot yang sudah diingatkan (elak berulang)
+  });
+
+  let state = load();
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) return Object.assign(freshState(), JSON.parse(raw));
+    } catch (e) { /* localStorage tidak tersedia: guna memori sahaja */ }
+    return freshState();
+  }
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* abaikan */ }
+  }
+
+  /* ---------------- KIRAAN ---------------- */
+  function activeDaySet() {
+    const set = new Set();
+    state.tasks.forEach(t => { if (t.done && t.doneOn) set.add(t.doneOn); });
+    Object.keys(state.focusLog).forEach(k => { if (state.focusLog[k] >= 60) set.add(k); });
+    return set;
+  }
+
+  function streak() {
+    const set = activeDaySet();
+    let d = startOfToday();
+    if (!set.has(keyOf(d))) d = addDays(d, -1);  // streak masih hidup jika semalam aktif
+    let n = 0;
+    while (set.has(keyOf(d))) { n++; d = addDays(d, -1); }
+    return n;
+  }
+
+  function summary() {
+    const total = state.tasks.length;
+    const done = state.tasks.filter(t => t.done).length;
+    const focusSec = Object.values(state.focusLog).reduce((a, b) => a + b, 0);
+    const prefix = todayKey().slice(0, 7);
+    return {
+      total, done,
+      active: total - done,
+      pct: total ? Math.round((done / total) * 100) : 0,
+      streak: streak(),
+      focusSec,
+      sessions: state.sessions,
+      perfect: state.perfect,
+      bestSubject: Math.max(0, ...Object.values(state.tasks.reduce((m, t) => {
+        if (t.done) m[t.subject] = (m[t.subject] || 0) + 1; return m; }, {}))),
+      mainEarned: BADGES.filter(b => b.id !== "legenda" && b.id !== "secret" && state.earned[b.id]).length,
+      scheduled: state.scheduled,
+      reviewDone: state.tasks.filter(t => t.done && t.kind === "review").length,
+      doneThisMonth: state.tasks.filter(t => t.done && t.doneOn && t.doneOn.startsWith(prefix)).length,
+      activeDaysThisMonth: [...activeDaySet()].filter(k => k.startsWith(prefix)).length
+    };
+  }
+
+  const sortTasks = list => [...list].sort((a, b) =>
+    (a.done - b.done) || a.due.localeCompare(b.due) || (a.time || "99").localeCompare(b.time || "99"));
+
+  /* ---------------- ELEMEN ---------------- */
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  /* ---------------- NAVIGASI ---------------- */
+  let view = "home";
+
+  function go(target) {
+    let panel = target;
+    if (target === "home" && state.tasks.length === 0 && !state.scheduled) panel = "empty";
+    view = panel;
+
+    $$("[data-panel]").forEach(p => { p.hidden = p.dataset.panel !== panel; });
+    const navKey = panel === "empty" || panel === "builder" ? "home" : panel;
+    $$(".nav__item").forEach(b => {
+      const on = b.dataset.nav === navKey;
+      b.classList.toggle("is-active", on);
+      if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+
+    if (panel === "builder") renderBuilder();
+    render();
+    window.scrollTo({ top: 0 });
+  }
+
+  /* ---------------- RENDER UMUM ---------------- */
+  function render() {
+    const s = summary();
+    renderHero();
+    $$("[data-stat]").forEach(el => { el.textContent = s[el.dataset.stat]; });
+    $$("[data-today-long]").forEach(el => { el.textContent = fmtLong(new Date()); });
+    $$("[data-today-short]").forEach(el => { el.textContent = fmtShortY(new Date()); });
+
+    // Hanya lukis skrin yang sedang dibuka (lebih ringan, kurang lag)
+    if (view === "home") renderHome(s);
+    if (view === "tasks") renderTasks();
+    if (view === "calendar") renderCalendar(s);
+    if (view === "stats") renderStats(s);
+    if (view === "awards") renderAwards(s);
+    if (view === "settings") renderSettings();
+    if (!$("#profileModal").hidden) renderProfile(s);
+  }
+
+  function renderHero() {
+    const h = HERO[view] || HERO.home;
+    $("#heroIcon").textContent = h.icon;
+    $("#heroTitle").textContent = h.title(state.name);
+    $("#heroSub").textContent = h.sub;
+  }
+
+  function setDonut(s) {
+    const C = 2 * Math.PI * 40;
+    $$("[data-donut]").forEach(c => {
+      c.style.strokeDasharray = C;
+      c.style.strokeDashoffset = C * (1 - s.pct / 100);
+      c.style.opacity = s.pct === 0 ? 0 : 1;   // elak titik kecil bila 0%
+    });
+    $$("[data-pct]").forEach(el => { el.textContent = s.pct + "%"; });
+    $$("[data-count]").forEach(el => { el.textContent = `${s.done} / ${s.total}`; });
+    const msg = s.total === 0 ? "Jom mula!" :
+      s.pct === 100 ? "Semua siap! Kamu juara! 🏆" :
+      s.pct >= 50 ? "Hebat! Separuh dah siap! 💪" : "Teruskan usaha, sikit lagi! ✨";
+    $$("[data-progress-msg]").forEach(el => { el.textContent = msg; });
+  }
+
+  /* ---------- Komponen baris tugasan ---------- */
+  function taskRow(t, opts = {}) {
+    const sj = subj(t.subject);
+    const late = !t.done && diffDays(t.due, todayKey()) < 0;
+    return `
+      <li class="task${t.done ? " is-done" : ""}" data-id="${t.id}">
+        <span class="task__icon" style="--c:${sj.c};--cd:${sj.cd}" aria-hidden="true">${sj.emoji}</span>
+        <div class="task__body">
+          <span class="task__title">${esc(t.title)}</span>
+          <div class="task__meta">
+            <span class="tag" style="background:${sj.c}">${sj.tag}</span>
+            <span>📅 ${relDay(t.due)}${t.time ? " · " + t.time : ""}</span>
+            ${late ? '<span class="late">Lewat!</span>' : ""}
+          </div>
+        </div>
+        <button type="button" class="task__check" data-toggle aria-pressed="${t.done}" aria-label="${t.done ? "Tanda belum siap" : "Tandakan selesai"}: ${esc(t.title)}">✓</button>
+        ${opts.del ? `<button type="button" class="task__del" data-del aria-label="Padam ${esc(t.title)}">✕</button>` : ""}
+      </li>`;
+  }
+
+  const isEarned = b => Boolean(state.earned[b.id]);
+  const recentEarned = () => BADGES.filter(isEarned).sort((a, b) => state.earned[a.id] - state.earned[b.id]);
+
+  // Lencana kecil (perisai) untuk Utama, Statistik dan Profil
+  function badgeItem(b, opts = {}) {
+    const got = isEarned(b);
+    const icon = !got && b.rarity === "mystery" ? "❓" : b.icon;
+    return `
+      <li class="badge${got ? "" : " is-locked"}" title="${esc(b.how)}">
+        <span class="shield"${got ? ` style="--c:${b.c};--cd:${b.cd}"` : ""}><span class="shield__face">${icon}</span></span>
+        <b>${b.name}</b>
+        ${opts.status ? `<small>${got ? "✔ Diperoleh" : "🔒 Belum"}</small>` : ""}
+      </li>`;
+  }
+  // 3 lencana terkini; jika belum cukup, tambah lencana seterusnya untuk dikejar
+  const showcase = n => { const got = recentEarned().slice(-n); return got.concat(BADGES.filter(b => !isEarned(b))).slice(0, n); };
+
+  // Lencana besar (heksagon + reben) untuk skrin Pencapaian & pop-up
+  function hexBadge(b, locked) {
+    const icon = locked && b.rarity === "mystery" ? "❓" : b.icon;
+    return `
+      <div class="hex${locked ? " is-locked" : ""}" style="--c:${b.c};--cd:${b.cd}">
+        <div class="hex__rim"><div class="hex__face"><span class="hex__icon">${icon}</span></div></div>
+        <div class="ribbon"><span>${b.name}</span></div>
+      </div>`;
+  }
+
+  /* ---------------- SKRIN: UTAMA ---------------- */
+  function renderHome(s) {
+    const upcoming = sortTasks(state.tasks.filter(t => !t.done)).slice(0, 4);
+    $("#homeTaskList").innerHTML = upcoming.map(t => taskRow(t)).join("");
+    $("#homeTaskEmpty").hidden = upcoming.length > 0;
+
+    const today = sortTasks(state.tasks.filter(t => t.due === todayKey()));
+    $("#homeTodayList").innerHTML = today.length
+      ? today.map(t => `<li class="${t.done ? "is-done" : ""}"><i class="dot" style="background:${subj(t.subject).c}"></i>${esc(t.title)}</li>`).join("")
+      : "<li>Tiada tugasan hari ini 😺</li>";
+
+    setDonut(s);
+
+    $("#homeBadges").innerHTML = showcase(3).map(b => badgeItem(b, { status: true })).join("");
+  }
+
+  /* ---------------- SKRIN: TUGASAN ---------------- */
+  let filter = "all";
+
+  function renderTasks() {
+    const total = state.tasks.length;
+    const done = state.tasks.filter(t => t.done).length;
+    $("#taskSummary").textContent = `${total} tugasan · ${done} siap · ${total - done} belum siap`;
+
+    const used = [...new Set(state.tasks.map(t => t.subject))];
+    const opts = [["all", "Semua"], ["today", "Hari Ini"], ["todo", "Belum Siap"], ["done", "Siap"]]
+      .concat(used.map(id => [id, subj(id).tag]));
+    if (!opts.some(o => o[0] === filter)) filter = "all";
+    $("#filters").innerHTML = opts.map(([k, label]) =>
+      `<button type="button" class="pill${filter === k ? " is-active" : ""}" data-filter="${k}">${label}</button>`).join("");
+
+    const list = sortTasks(state.tasks.filter(t =>
+      filter === "all" ? true :
+      filter === "today" ? t.due === todayKey() :
+      filter === "todo" ? !t.done :
+      filter === "done" ? t.done : t.subject === filter));
+    $("#taskList").innerHTML = list.map(t => taskRow(t, { del: true })).join("");
+    $("#taskEmpty").hidden = list.length > 0;
+    $("#taskEmpty").textContent = total ? "Tiada tugasan untuk paparan ini." : "Belum ada tugasan. Tekan + Tambah Tugasan di bawah!";
+  }
+
+  function fillSubjectSelect(sel, selected) {
+    sel.innerHTML = levelSubjects().map(id =>
+      `<option value="${id}"${id === selected ? " selected" : ""}>${SUBJECTS[id].emoji} ${SUBJECTS[id].name}</option>`).join("");
+  }
+
+  /* Tukar tingkatan: satu fungsi untuk Tetapan & modal Profil supaya sentiasa selari */
+  function setLevel(v) {
+    state.level = String(v);
+    const allowed = levelSubjects();
+    state.subjects = state.subjects.filter(id => allowed.includes(id));
+    if (!state.subjects.length) state.subjects = ["mat", "sej", "sai"];
+    draft = null;              // pembina jadual akan guna senarai tingkatan baharu
+    save();
+  }
+
+  /* ---------------- SKRIN: KALENDAR ---------------- */
+  let calOffset = 0;            // bulan dipapar relatif kepada bulan ini
+  let selectedDay = null;       // tarikh dipilih (grid)
+
+  function renderCalendar(s) {
+    const scheduled = state.scheduled;
+    $("#calMonthCard").hidden = scheduled;     // grid sebulan: hanya bila jadual BELUM dibuat
+    $("#calTodayCard").hidden = !scheduled;    // hari & tarikh sahaja: bila jadual SUDAH dibuat
+    $("#calBuilderBtn").textContent = scheduled ? "✏️ Ubah Jadual" : "＋ Tambah Jadual";
+
+    const now = new Date();
+    if (scheduled) {
+      selectedDay = todayKey();
+      $("#bigDay").textContent = HARI[now.getDay()];
+      $("#bigNum").textContent = now.getDate();
+      $("#bigMonth").textContent = `${BULAN[now.getMonth()]} ${now.getFullYear()}`;
+    } else {
+      if (!selectedDay) selectedDay = todayKey();
+      drawMonth();
+    }
+
+    // Senarai jadual untuk hari dipilih
+    const sel = parseKey(selectedDay);
+    const isToday = selectedDay === todayKey();
+    $("#dayListTitle").textContent = isToday ? "Jadual Hari Ini" : "Jadual Hari Dipilih";
+    $("#dayListDate").textContent = fmtShortY(sel);
+    const items = sortTasks(state.tasks.filter(t => t.due === selectedDay));
+    $("#dayList").innerHTML = items.map(t => {
+      const sj = subj(t.subject);
+      const time = t.time ? `${t.time}<br>${addHour(t.time)}` : "Bila-bila";
+      const sub = t.kind === "review" ? t.title.replace(sj.name + ": ", "") : t.title;
+      return `
+        <li class="sched${t.done ? " is-done" : ""}" data-id="${t.id}" style="--c:${sj.c}">
+          <span class="sched__time">${time}</span>
+          <span class="sched__icon" aria-hidden="true">${sj.emoji}</span>
+          <div class="sched__body"><b>${sj.name}</b><span>${esc(sub)}</span></div>
+          <button type="button" class="task__check" data-toggle aria-pressed="${t.done}" aria-label="Tandakan selesai: ${esc(t.title)}">✓</button>
+        </li>`;
+    }).join("");
+    $("#dayEmpty").hidden = items.length > 0;
+
+    const pct = Math.min(100, (s.activeDaysThisMonth / MONTH_GOAL_DAYS) * 100);
+    $("#monthFill").style.width = pct + "%";
+    $("#monthText").textContent = `${s.activeDaysThisMonth} / ${MONTH_GOAL_DAYS} hari`;
+  }
+
+  function drawMonth() {
+    const base = new Date();
+    base.setDate(1);
+    base.setMonth(base.getMonth() + calOffset);
+    const y = base.getFullYear(), m = base.getMonth();
+    $("#calMonthTitle").textContent = `${BULAN[m]} ${y}`;
+
+    const lead = (base.getDay() + 6) % 7;                  // bilangan hari sebelum Isnin
+    const start = addDays(base, -lead);
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    const cells = Math.ceil((lead + daysInMonth) / 7) * 7;
+    const active = activeDaySet();
+    const tKey = todayKey();
+
+    let html = "";
+    for (let i = 0; i < cells; i++) {
+      const d = addDays(start, i);
+      const k = keyOf(d);
+      const dayTasks = state.tasks.filter(t => t.due === k);
+      const dots = [];
+      if (active.has(k)) dots.push('<i class="dot dot--green"></i>');
+      if (dayTasks.some(t => t.kind === "manual")) dots.push('<i class="dot dot--pink"></i>');
+      if (dayTasks.some(t => t.kind === "review")) dots.push('<i class="dot dot--blue"></i>');
+      const cls = ["cal__day"];
+      if (d.getMonth() !== m) cls.push("is-out");
+      else if (d.getDay() === 0 || d.getDay() === 6) cls.push("is-weekend");
+      if (k === tKey) cls.push("is-today");
+      if (k === selectedDay && k !== tKey) cls.push("is-selected");
+      html += `<button type="button" class="${cls.join(" ")}" data-day="${k}" aria-label="${fmtLong(d)}${dayTasks.length ? `, ${dayTasks.length} tugasan` : ""}">${d.getDate()}<span class="cal__dots">${dots.join("")}</span></button>`;
+    }
+    $("#calGrid").innerHTML = html;
+  }
+
+  /* ---------------- SKRIN: STATISTIK ---------------- */
+  function renderStats(s) {
+    $$("[data-focus-total]").forEach(el => { el.textContent = fmtDur(s.focusSec); });
+    setDonut(s);
+
+    // Graf minggu ini (Isnin–Ahad), minit fokus sehari
+    const today = startOfToday();
+    const monday = addDays(today, -((today.getDay() + 6) % 7));
+    const week = Array.from({ length: 7 }, (_, i) => {
+      const d = addDays(monday, i);
+      return { d, k: keyOf(d), sec: state.focusLog[keyOf(d)] || 0 };
+    });
+    const maxSec = Math.max(...week.map(w => w.sec));
+    const scale = Math.max(3600, Math.ceil(maxSec / 3600) * 3600);   // sekurang-kurangnya 1 jam
+    $("#chartY").innerHTML = [0, 1, 2, 3].map(i => `<span>${i === 0 ? "0" : fmtDur((scale / 3) * i).replace(" 00m", "")}</span>`).join("");
+    $("#chartBars").innerHTML = week.map(w => {
+      const top = maxSec >= 60 && w.sec === maxSec;
+      return `
+        <div class="bar${top ? " is-top" : ""}${w.k === todayKey() ? " is-today" : ""}">
+          <div class="bar__col">${top ? `<span class="bar__tip">${fmtDur(w.sec)}</span>` : ""}</div>
+          <span class="bar__label">${HARI_PENDEK[w.d.getDay()]}</span>
+        </div>`;
+    }).join("");
+    // ketinggian bar: guna piksel supaya tepat dalam semua pelayar
+    const area = $("#chartBars").clientHeight - 30;
+    $$("#chartBars .bar__col").forEach((col, i) => {
+      col.style.height = Math.max(6, Math.round((week[i].sec / scale) * area)) + "px";
+    });
+
+    // Api streak (7 slot)
+    $("#flames").innerHTML = Array.from({ length: 7 }, (_, i) =>
+      `<span class="${i < Math.min(s.streak, 7) ? "" : "off"}">🔥</span>`).join("");
+
+    $("#statBadges").innerHTML = showcase(3).map(b => badgeItem(b, { status: true })).join("");
+
+    $("#goalFill").style.width = Math.min(100, (s.doneThisMonth / MONTH_GOAL_TASKS) * 100) + "%";
+    $("#goalText").textContent = `${s.doneThisMonth} / ${MONTH_GOAL_TASKS}`;
+  }
+
+  /* ---------------- SKRIN: PENCAPAIAN ---------------- */
+  let awardCat = "all";
+
+  // XP: 10 setiap tugasan siap, 1 setiap minit fokus, 50 setiap lencana
+  function xpInfo(s) {
+    const xp = s.done * 10 + Math.floor(s.focusSec / 60) + Object.keys(state.earned).length * 50;
+    const per = 300;
+    return { xp, level: Math.floor(xp / per) + 1, into: xp % per, per };
+  }
+
+  function renderAwards(s) {
+    $("#awName").textContent = state.name;
+    $("#awLevelText").textContent = `Tingkatan ${state.level}`;
+    const x = xpInfo(s);
+    $("#awLevel").textContent = `Level ${x.level}`;
+    $("#awXpFill").style.width = (x.into / x.per) * 100 + "%";
+    $("#awXp").textContent = `${x.into} / ${x.per} XP`;
+    $("#awCount").textContent = `${Object.keys(state.earned).length} / ${BADGES.length}`;
+
+    $("#awardTabs").innerHTML = CATS.map(([k, label]) =>
+      `<button type="button" class="tab${awardCat === k ? " is-active" : ""}" data-award-cat="${k}" aria-pressed="${awardCat === k}">${label}</button>`).join("");
+
+    const list = BADGES.filter(b => awardCat === "all" || b.cat === awardCat);
+    $("#badgeGrid").innerHTML = list.map(b => {
+      const got = isEarned(b);
+      const r = RARITY[b.rarity];
+      const p = Math.min(b.goal, b.prog(s));
+      const how = got && b.reveal ? b.reveal : b.how;
+      return `
+        <li class="award${got ? " is-earned" : ""}" style="--c:${b.c};--cd:${b.cd}">
+          <span class="rarity" style="--r:${r.c}">${r.icon} ${r.label}</span>
+          ${got ? "" : '<span class="award__lock" aria-label="Terkunci">🔒</span>'}
+          ${hexBadge(b, !got)}
+          <p class="award__tag">${b.tagline}</p>
+          <div class="award__how"><span aria-hidden="true">🎯</span><div><b>Cara Mendapatkan:</b><span>${how}</span></div></div>
+          ${got
+            ? '<span class="award__done">✔ Dicapai</span>'
+            : `<div class="award__prog"><div class="award__track"><div class="award__fill" style="width:${(p / b.goal) * 100}%"></div></div><b>${b.rarity === "mystery" ? "?" : p} / ${b.rarity === "mystery" ? "?" : b.goal}</b></div>`}
+        </li>`;
+    }).join("");
+  }
+
+  /* ---------------- SKRIN: TETAPAN ---------------- */
+  function levelOptions(sel) {
+    sel.innerHTML = [1, 2, 3, 4, 5].map(n =>
+      `<option value="${n}"${String(n) === state.level ? " selected" : ""}>Tingkatan ${n}</option>`).join("");
+  }
+  function renderSettings() {
+    renderRemindSettings();
+    $("#nameInput").value = state.name;
+    levelOptions($("#levelSelect"));
+  }
+
+  /* ---------------- MODAL PROFIL ---------------- */
+  let lastFocus = null;
+
+  function renderProfile(s = summary()) {
+    $("#profileName").textContent = state.name;
+    levelOptions($("#profileLevel"));
+    const hrs = s.focusSec / 3600;
+    $("#profileHours").textContent = hrs >= 1 ? `${hrs.toFixed(1)} jam` : `${Math.floor(s.focusSec / 60)} minit`;
+    $("#profileStreak").textContent = `${s.streak} hari`;
+    $("#profileDone").textContent = `${s.done} / ${s.total}`;
+    $("#profileBadges").innerHTML = showcase(5).map(b => badgeItem(b)).join("");
+
+    const eff = subjectEfforts();
+    const top = eff.rows[0];
+    const ts = subj(top.id);
+    $("#topSubjIcon").textContent = ts.emoji;
+    $("#topSubjIcon").style.cssText = `--c:${ts.c};--cd:${ts.cd}`;
+    $("#topSubjName").textContent = ts.name;
+    $("#topSubjPct").textContent = top.pct + "%";
+    $("#topSubjFill").style.width = top.pct + "%";
+    $("#topSubjNote").hidden = !eff.sample;
+    if (!$("#subjPanel").hidden) renderSubjectPanel();
+  }
+
+  function renderSubjectPanel() {
+    const eff = subjectEfforts();
+    const g = levelGroup();
+    $("#subjPanelLevel").textContent = `Tingkatan ${state.level} · senarai KSSM ${g === "lower" ? "Tingkatan 1 – 3" : "Tingkatan 4 – 5"}`;
+    $("#subjPanelNote").hidden = !eff.sample;
+    $("#subjPanelList").innerHTML = eff.rows.map(r => {
+      const sj = subj(r.id);
+      const m = METHODS[g][r.id];
+      return `
+        <li class="subj-item" style="--c:${sj.c};--cd:${sj.cd}">
+          <span class="task__icon" aria-hidden="true">${sj.emoji}</span>
+          <div class="subj-item__body">
+            <b class="subj-item__name">${sj.name}</b>
+            <span class="method-chip">${METHOD_INFO[m] || "📘"} ${m}</span>
+          </div>
+          <div class="subj-item__effort">
+            <b>${r.pct}%</b>
+            <div class="award__track"><div class="subj-item__fill" style="width:${r.pct}%"></div></div>
+            <small>${eff.sample ? "contoh" : `${r.done} / ${r.total} siap`}</small>
+          </div>
+        </li>`;
+    }).join("");
+  }
+
+  function openSubjectPanel() {
+    renderSubjectPanel();
+    $("#profileMain").hidden = true;
+    $("#subjPanel").hidden = false;
+    $("#subjPanelList").scrollTop = 0;
+    $("#subjPanelClose").focus();
+  }
+  function closeSubjectPanel() {
+    if ($("#subjPanel").hidden) return false;
+    $("#subjPanel").hidden = true;
+    $("#profileMain").hidden = false;
+    $("#subjectBtn").focus();
+    return true;
+  }
+
+  function openProfile() {
+    lastFocus = document.activeElement;
+    stopNameEdit(false);
+    $("#subjPanel").hidden = true;
+    $("#profileMain").hidden = false;
+    renderProfile();
+    $("#profileModal").hidden = false;
+    document.body.classList.add("modal-open");
+    $(".modal__close").focus();
+  }
+  function closeProfile() {
+    if ($("#profileModal").hidden) return;
+    stopNameEdit(true);
+    $("#profileModal").hidden = true;
+    document.body.classList.remove("modal-open");
+    if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
+  }
+
+  function startNameEdit() {
+    const input = $("#profileNameInput");
+    input.value = state.name;
+    $("#profileName").hidden = true;
+    input.hidden = false;
+    $("#editNameBtn").textContent = "✔";
+    $("#editNameBtn").setAttribute("aria-label", "Simpan nama");
+    input.focus();
+    input.select();
+  }
+  function stopNameEdit(commit) {
+    const input = $("#profileNameInput");
+    if (input.hidden) return;
+    if (commit) {
+      const v = input.value.trim();
+      if (v) { state.name = v; save(); }
+    }
+    input.hidden = true;
+    $("#profileName").hidden = false;
+    $("#editNameBtn").textContent = "✏️";
+    $("#editNameBtn").setAttribute("aria-label", "Ubah nama");
+    render();
+  }
+
+  /* ---------------- PEMBINA JADUAL ---------------- */
+  let draft = null;
+
+  function renderBuilder() {
+    const allowed = levelSubjects();
+    if (!draft) draft = { subjects: state.subjects.filter(id => allowed.includes(id)), time: state.time, days: [...state.days] };
+    $("#builderLevel").textContent = `Subjek Tingkatan ${state.level}`;
+
+    $("#subjectList").innerHTML = draft.subjects.map(id => {
+      const s = subj(id);
+      return `<li class="subject" data-subject="${id}">
+        <span class="task__icon" style="--c:${s.c};--cd:${s.cd}" aria-hidden="true">${s.emoji}</span>
+        <span class="subject__name">${s.name}</span>
+        <button type="button" class="task__del" data-remove-subject aria-label="Buang ${s.name}">✕</button>
+      </li>`;
+    }).join("") || '<li class="empty-note">Belum ada subjek dipilih.</li>';
+
+    const rest = allowed.filter(id => !draft.subjects.includes(id));
+    $("#subjectTray").innerHTML = rest.map(id =>
+      `<button type="button" class="pill" data-add-subject="${id}">${SUBJECTS[id].emoji} ${SUBJECTS[id].name}</button>`).join("");
+    $("#addSubjectBtn").hidden = rest.length === 0;
+
+    const times = [];
+    for (let h = 6; h <= 23; h++) { times.push(`${pad(h)}:00`); if (h < 23) times.push(`${pad(h)}:30`); }
+    $("#timeSelect").innerHTML = times.map(t => `<option${t === draft.time ? " selected" : ""}>${t}</option>`).join("");
+
+    $("#dayChips").innerHTML = DAY_ORDER.map(d =>
+      `<button type="button" class="day-chip${draft.days.includes(d) ? " is-on" : ""}" data-day-chip="${d}" aria-pressed="${draft.days.includes(d)}">${HARI_PENDEK[d]}</button>`).join("");
+
+    renderRepeatPreview();
+  }
+
+  // Tarikh sesi akan datang yang jatuh pada hari dipilih (bermula hari ini)
+  function upcomingDates(days, count) {
+    const out = [];
+    let d = startOfToday();
+    for (let i = 0; i < 60 && out.length < count; i++, d = addDays(d, 1)) {
+      if (days.includes(d.getDay())) out.push(new Date(d));
+    }
+    return out;
+  }
+
+  function renderRepeatPreview() {
+    const ok = draft.days.length > 0 && draft.subjects.length > 0;
+    $("#saveHint").hidden = ok;
+    if (!ok) { $("#repeatList").innerHTML = ""; return; }
+    const first = upcomingDates(draft.days, 1)[0];
+    const name = subj(draft.subjects[0]).name;
+    const rows = [[`Sesi pertama (${name})`, first]].concat(
+      REVIEW_GAPS.map((g, i) => [`Ulangan ${i + 1} (+${g} hari)`, addDays(first, g)]));
+    $("#repeatList").innerHTML = rows.map(([label, d]) =>
+      `<li><span>${label}</span><b>${fmtShort(d)}</b></li>`).join("") +
+      `<li><span>Subjek lain ikut corak yang sama</span><b>${draft.time}</b></li>`;
+  }
+
+  function saveSchedule() {
+    if (!draft.days.length || !draft.subjects.length) {
+      $("#saveHint").hidden = false;
+      toast("Pilih sekurang-kurangnya satu hari dan satu subjek.");
+      return;
+    }
+    state.subjects = [...draft.subjects];
+    state.time = draft.time;
+    state.days = [...draft.days];
+
+    // Ganti ulang kaji lama yang belum siap; yang sudah siap dikekalkan
+    state.tasks = state.tasks.filter(t => t.kind !== "review" || t.done);
+
+    const starts = upcomingDates(state.days, state.subjects.length);
+    state.subjects.forEach((id, i) => {
+      const s = subj(id);
+      const first = starts[i % starts.length];
+      const plan = [["Belajar topik baharu", first]].concat(
+        REVIEW_GAPS.map((g, j) => [`Ulangan ${j + 1}`, addDays(first, g)]));
+      plan.forEach(([label, d]) => state.tasks.push({
+        id: uid(), title: `${s.name}: ${label}`, subject: id,
+        due: keyOf(d), time: state.time, kind: "review", done: false, doneOn: null
+      }));
+    });
+
+    const wasScheduled = state.scheduled;
+    state.scheduled = true;
+    save();
+    draft = null;
+    toast(`Jadual disimpan! ${state.subjects.length * 4} sesi dijana. 🎉 Tambah ke kalendar telefon di Kalendar → 📅.`);
+    go("home");
+    checkBadges();
+  }
+
+  /* ---------------- TINDAKAN TUGASAN ---------------- */
+  function toggleTask(id) {
+    const t = state.tasks.find(x => x.id === id);
+    if (!t) return;
+    t.done = !t.done;
+    t.doneOn = t.done ? todayKey() : null;
+    save();
+    if (t.done) toast(`Bagus! "${t.title}" selesai ✅`);
+    render();
+    if (t.done) checkBadges();
+  }
+
+  function deleteTask(id) {
+    state.tasks = state.tasks.filter(t => t.id !== id);
+    save();
+    toast("Tugasan dipadam.");
+    render();
+  }
+
+  /* ---------------- LENCANA: SEMAK & POP-UP ---------------- */
+  // Semak semua lencana. Yang baru dicapai disimpan (kekal) dan dipaparkan dalam pop-up.
+  function checkBadges(silent = false) {
+    const fresh = [];
+    for (let pass = 0; pass < 2; pass++) {          // 2 pusingan: "Legenda" bergantung pada lencana lain
+      const s = summary();
+      BADGES.forEach(b => {
+        if (!state.earned[b.id] && b.prog(s) >= b.goal) {
+          state.earned[b.id] = Date.now() + fresh.length;
+          fresh.push(b);
+        }
+      });
+    }
+    if (!fresh.length) return;
+    save();
+    render();
+    if (!silent) { popQueue.push(...fresh); if ($("#badgePop").hidden) nextPop(); }
+  }
+
+  const popQueue = [];
+  let popFocus = null;
+  function nextPop() {
+    const b = popQueue.shift();
+    const pop = $("#badgePop");
+    if (!b) {
+      pop.hidden = true;
+      document.body.classList.remove("modal-open");
+      if (popFocus && document.contains(popFocus)) popFocus.focus();
+      return;
+    }
+    if (pop.hidden) popFocus = document.activeElement;
+    const r = RARITY[b.rarity];
+    $("#popBadge").innerHTML = hexBadge(b, false);
+    $("#popRarity").textContent = `${r.icon} ${r.label}`;
+    $("#popRarity").style.setProperty("--r", r.c);
+    $("#popName").textContent = b.name;
+    $("#popHow").textContent = b.reveal || b.how;
+    $("#popBox").style.setProperty("--c", b.c);
+    $("#popMore").textContent = popQueue.length ? `+${popQueue.length} lencana lagi` : "";
+    pop.hidden = false;
+    // mula semula animasi untuk setiap lencana
+    $("#popBox").classList.remove("is-anim"); void $("#popBox").offsetWidth; $("#popBox").classList.add("is-anim");
+    document.body.classList.add("modal-open");
+    $("#popOk").focus();
+  }
+
+  /* ---------------- MOD FOKUS (PEMASA) ---------------- */
+  const RING_C = 2 * Math.PI * 84;
+  const timer = { mode: "focus", total: 1500, left: 1500, running: false, endAt: 0, id: null, last: 0, carry: 0, distract: 0, startDistract: 0, lastSave: 0 };
+
+  function drawTimer() {
+    const m = Math.floor(timer.left / 60), s = timer.left % 60;
+    $("#timerDisplay").textContent = `${pad(m)}:${pad(s)}`;
+    const bar = $("#ringBar");
+    bar.style.strokeDasharray = RING_C;
+    bar.style.strokeDashoffset = RING_C * (1 - timer.left / timer.total);
+    $("#ring").classList.toggle("is-break", timer.mode === "break");
+    $("#startBtn").textContent = timer.running ? "⏸ Jeda" : (timer.left < timer.total ? "▶ Sambung" : "▶ Mula");
+    $("#timerLabel").textContent = timer.running
+      ? (timer.mode === "focus" ? "Sedang fokus…" : "Masa rehat 😌")
+      : (timer.left < timer.total ? "Dijeda" : (timer.mode === "focus" ? "Sedia untuk fokus" : "Sedia untuk rehat"));
+    $("#distractCount").textContent = timer.distract;
+    document.title = timer.running ? `${pad(m)}:${pad(s)} · StudyFlow` : "StudyFlow";
+  }
+
+  function tick() {
+    const now = Date.now();
+    // kumpul masa fokus sebenar (bukan bilangan tick)
+    if (timer.mode === "focus") {
+      timer.carry += now - timer.last;
+      if (timer.carry >= 1000) {
+        const secs = Math.floor(timer.carry / 1000);
+        timer.carry -= secs * 1000;
+        const k = todayKey();
+        state.focusLog[k] = (state.focusLog[k] || 0) + secs;
+        if (now - timer.lastSave > 10000) { save(); timer.lastSave = now; }
+      }
+    }
+    timer.last = now;
+    const left = Math.max(0, Math.ceil((timer.endAt - now) / 1000));
+    if (left !== timer.left) { timer.left = left; drawTimer(); }
+    if (left === 0) finishTimer();
+  }
+
+  function startTimer() {
+    if (timer.running) return;
+    if (timer.left === 0) timer.left = timer.total;
+    if (timer.left === timer.total) timer.startDistract = timer.distract;  // sesi baharu
+    timer.running = true;
+    timer.endAt = Date.now() + timer.left * 1000;
+    timer.last = Date.now();
+    timer.carry = 0;
+    timer.id = setInterval(tick, 250);
+    $("#motivation").textContent = MOTIVATION[Math.floor(Math.random() * MOTIVATION.length)];
+    drawTimer();
+  }
+
+  function pauseTimer() {
+    if (!timer.running) return;
+    tick();
+    clearInterval(timer.id);
+    timer.running = false;
+    save();
+    drawTimer();
+  }
+
+  function resetTimer() {
+    clearInterval(timer.id);
+    timer.running = false;
+    timer.left = timer.total;
+    save();
+    drawTimer();
+  }
+
+  function finishTimer() {
+    clearInterval(timer.id);
+    timer.running = false;
+    if (timer.mode === "focus") {
+      if (timer.total >= 1500) {
+        state.sessions += 1;
+        if (timer.distract === timer.startDistract) state.perfect += 1;   // cabaran rahsia
+      }
+      save();
+      toast("Tahniah! Sesi fokus selesai 🎉 Masa untuk rehat.");
+    } else {
+      toast("Rehat tamat. Jom sambung fokus! 💪");
+    }
+    timer.left = timer.total;
+    drawTimer();
+    render();
+    checkBadges();
+  }
+
+  function setPreset(btn) {
+    $$(".focus__presets .pill").forEach(p => p.classList.toggle("is-active", p === btn));
+    clearInterval(timer.id);
+    timer.running = false;
+    timer.mode = btn.dataset.mode;
+    timer.total = Number(btn.dataset.minutes) * 60;
+    timer.left = timer.total;
+    $("#motivation").textContent = timer.mode === "focus"
+      ? "💡 Simpan telefon dan fokus. Kamu boleh!"
+      : "🧃 Rehat sekejap: minum air dan regangkan badan.";
+    drawTimer();
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && timer.running && timer.mode === "focus") {
+      timer.distract += 1;
+      drawTimer();
+    }
+  });
+
+
+  /* ======================================================
+     PERINGATAN WAKTU BELAJAR
+     - Semak setiap 20 saat sesi jadual (tugasan yang ada masa) bagi hari ini.
+     - Setiap slot diingatkan SEKALI sahaja (disimpan dalam state.reminded).
+     - Sesi yang sudah lewat lebih 30 minit tidak diingatkan lagi.
+     ====================================================== */
+  const REMIND_EVERY_MS = 20000;
+  const REMIND_LATE_MIN = 30;
+  let remindShown = [];        // tugasan dalam banner semasa
+  let snoozeId = null;
+  let audioCtx = null;
+
+  const minutesOf = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  const nowMinutes = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+
+  function dueSlots() {
+    if (!state.remind.on) return [];
+    const today = todayKey(), now = nowMinutes(), lead = Number(state.remind.lead) || 0;
+    return state.tasks.filter(t =>
+      !t.done && t.time && t.due === today && !state.reminded[t.id] &&
+      now >= minutesOf(t.time) - lead && now <= minutesOf(t.time) + REMIND_LATE_MIN);
+  }
+
+  function checkReminders() {
+    if (!$("#remindBanner").hidden) return;       // tunggu banner semasa ditutup dahulu
+    const slots = dueSlots();
+    if (!slots.length) return;
+    slots.forEach(t => { state.reminded[t.id] = true; });
+    save();
+    showReminder(slots, false);
+  }
+
+  function nextSession() {
+    const today = todayKey(), now = nowMinutes();
+    return sortTasks(state.tasks.filter(t => !t.done && t.time &&
+      (t.due > today || (t.due === today && minutesOf(t.time) >= now))))[0] || null;
+  }
+
+  function showReminder(tasks, isTest) {
+    remindShown = tasks;
+    const first = tasks[0];
+    const now = nowMinutes(), start = minutesOf(first.time);
+    const when = start > now ? `Bermula dalam ${start - now} minit` : start === now ? "Bermula sekarang" : `Bermula ${now - start} minit lalu`;
+    $("#remindKicker").textContent = isTest ? "🔔 Uji Peringatan (contoh)" : "🔔 Masa untuk belajar!";
+    $("#remindTitle").textContent = tasks.length > 1 ? `${tasks.length} sesi ulang kaji` : subj(first.subject).name;
+    $("#remindWhen").textContent = `${relDay(first.due)} · ${first.time} – ${addHour(first.time)} · ${when}`;
+    $("#remindList").innerHTML = tasks.map(t => {
+      const sj = subj(t.subject);
+      return `<li style="--c:${sj.c};--cd:${sj.cd}">
+        <span class="task__icon" aria-hidden="true">${sj.emoji}</span>
+        <span><b>${sj.name}</b><small>${esc(t.title.replace(sj.name + ": ", ""))}</small></span>
+      </li>`;
+    }).join("");
+    drawSoundBtn();
+    $("#remindBanner").hidden = false;
+    $("#remindBanner").classList.remove("is-anim"); void $("#remindBanner").offsetWidth; $("#remindBanner").classList.add("is-anim");
+    if (state.remind.sound) chime();
+    $("#remindFocus").focus({ preventScroll: true });
+  }
+
+  function hideReminder() {
+    $("#remindBanner").hidden = true;
+    remindShown = [];
+  }
+
+  function drawSoundBtn() {
+    const on = state.remind.sound;
+    $("#remindSound").textContent = on ? "🔊" : "🔇";
+    $("#remindSound").setAttribute("aria-pressed", String(on));
+    $("#remindSound").setAttribute("aria-label", on ? "Matikan bunyi peringatan" : "Hidupkan bunyi peringatan");
+  }
+
+  // Bunyi lembut "ding-dong" dengan Web Audio (tiada fail audio luar)
+  function unlockAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    } catch (e) { audioCtx = null; }
+  }
+  function chime() {
+    unlockAudio();
+    if (!audioCtx) return;
+    const t0 = audioCtx.currentTime + 0.02;
+    [[880, 0], [659.25, 0.28], [783.99, 0.56]].forEach(([freq, at]) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t0 + at);
+      gain.gain.exponentialRampToValueAtTime(0.18, t0 + at + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + at + 0.9);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t0 + at);
+      osc.stop(t0 + at + 1);
+    });
+  }
+
+  function startFocusFromReminder() {
+    hideReminder();
+    go("home");
+    const preset = $('.focus__presets .pill[data-minutes="25"]');
+    setPreset(preset);
+    startTimer();
+    $(".focus").scrollIntoView({ behavior: "smooth", block: "center" });
+    toast("Mod Fokus dimulakan. Jom belajar! 🎯");
+  }
+
+  function snoozeReminder() {
+    const tasks = remindShown;
+    hideReminder();
+    clearTimeout(snoozeId);
+    snoozeId = setTimeout(() => { if ($("#remindBanner").hidden) showReminder(tasks, false); }, 5 * 60 * 1000);
+    toast("Peringatan ditunda 5 minit ⏰");
+  }
+
+  function testReminder() {
+    const next = nextSession() || sortTasks(state.tasks.filter(t => !t.done))[0];
+    const d = new Date();
+    const sample = next
+      ? { ...next, due: todayKey(), time: next.time || `${pad(d.getHours())}:${pad(d.getMinutes())}` }
+      : { id: "demo", subject: "mat", title: "Matematik: Latihan Bab 5", due: todayKey(), time: `${pad(d.getHours())}:${pad(d.getMinutes())}` };
+    showReminder([sample], true);   // ujian TIDAK menandakan slot sebagai sudah diingatkan
+  }
+
+  function renderRemindSettings() {
+    $("#remindOn").checked = state.remind.on;
+    $("#remindSoundOn").checked = state.remind.sound;
+    $("#remindLead").value = String(state.remind.lead);
+    const n = nextSession();
+    $("#remindNext").textContent = n
+      ? `Sesi seterusnya: ${subj(n.subject).name} · ${relDay(n.due)}, ${n.time}`
+      : "Tiada sesi berjadual akan datang. Bina Jadual Pintar dahulu.";
+    const n2 = exportableSessions().length;
+    $("#icsInfo").textContent = state.exportedAt
+      ? `${n2} sesi akan datang · kali terakhir dieksport ${fmtShort(new Date(state.exportedAt))}`
+      : `${n2} sesi akan datang boleh dieksport.`;
+  }
+
+
+  /* ======================================================
+     EKSPORT KE KALENDAR TELEFON (.ics)
+     Kalendar telefon (Google Calendar / iPhone / Samsung) yang akan
+     memberi notifikasi, walaupun StudyFlow tidak dibuka.
+     ====================================================== */
+  const icsDate = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");   // 20261126T120000Z (UTC)
+  const icsText = t => String(t).replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+
+  // Lipat baris > 75 bait (wajib dalam format iCalendar), selamat untuk emoji
+  function icsFold(line) {
+    const enc = new TextEncoder();
+    if (enc.encode(line).length <= 75) return line;
+    const parts = [];
+    let cur = "", bytes = 0;
+    for (const ch of line) {
+      const n = enc.encode(ch).length;
+      if (bytes + n > (parts.length ? 74 : 75)) { parts.push(cur); cur = ""; bytes = 0; }
+      cur += ch; bytes += n;
+    }
+    parts.push(cur);
+    return parts.join("\r\n ");
+  }
+
+  function exportableSessions() {
+    const today = todayKey(), now = nowMinutes();
+    return sortTasks(state.tasks.filter(t => !t.done && t.time &&
+      (t.due > today || (t.due === today && minutesOf(t.time) > now))));
+  }
+
+  function buildICS(list) {
+    const lead = Number(state.remind.lead) || 0;
+    const stamp = icsDate(new Date());
+    const lines = [
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//StudyFlow//Jadual Ulang Kaji//MS",
+      "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:StudyFlow – Jadual Ulang Kaji"
+    ];
+    list.forEach(t => {
+      const sj = subj(t.subject);
+      const start = parseKey(t.due);
+      const [h, m] = t.time.split(":").map(Number);
+      start.setHours(h, m, 0, 0);
+      const end = new Date(start.getTime() + 60 * 60 * 1000);
+      const what = t.title.replace(sj.name + ": ", "");
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:${t.id}@studyflow`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART:${icsDate(start)}`,
+        `DTEND:${icsDate(end)}`,
+        `SUMMARY:${icsText(`📚 ${sj.name} – ${what}`)}`,
+        `DESCRIPTION:${icsText(`Sesi ulang kaji StudyFlow: ${t.title}. Buka StudyFlow dan tekan Mula Fokus!`)}`,
+        "CATEGORIES:StudyFlow",
+        "BEGIN:VALARM", "ACTION:DISPLAY",
+        `DESCRIPTION:${icsText(`Masa ulang kaji ${sj.name}!`)}`,
+        `TRIGGER:-PT${lead}M`,
+        "END:VALARM",
+        "END:VEVENT"
+      );
+    });
+    lines.push("END:VCALENDAR");
+    return lines.map(icsFold).join("\r\n") + "\r\n";
+  }
+
+  function exportCalendar() {
+    const list = exportableSessions();
+    if (!list.length) {
+      toast(state.scheduled ? "Tiada sesi akan datang untuk dieksport." : "Bina Jadual Pintar dahulu, kemudian eksport ke kalendar.");
+      return;
+    }
+    const blob = new Blob([buildICS(list)], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `StudyFlow-Jadual-${todayKey()}.ics`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    state.exportedAt = Date.now();
+    save();
+    toast(`📅 ${list.length} sesi dieksport. Buka fail .ics untuk tambah ke kalendar telefon.`);
+    if (view === "settings") renderRemindSettings();
+  }
+
+  /* ---------------- TOAST ---------------- */
+  let toastId = null;
+  function toast(msg) {
+    const el = $("#toast");
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastId);
+    toastId = setTimeout(() => { el.hidden = true; }, 2600);
+  }
+
+  /* ---------------- PENDENGAR ACARA (satu pusat, ringan) ---------------- */
+  document.addEventListener("click", e => {
+    const t = e.target;
+
+    unlockAudio();   // pelayar hanya benarkan bunyi selepas pengguna menekan sesuatu
+    if (t.closest("[data-action='test-remind']")) { testReminder(); return; }
+    if (t.closest("[data-action='export-ics']")) { exportCalendar(); return; }
+    if (t.closest("#remindFocus")) { startFocusFromReminder(); return; }
+    if (t.closest("#remindSnooze")) { snoozeReminder(); return; }
+    if (t.closest("#remindClose")) { hideReminder(); return; }
+    if (t.closest("#remindSound")) {
+      state.remind.sound = !state.remind.sound; save(); drawSoundBtn();
+      if (state.remind.sound) chime();
+      if (view === "settings") renderRemindSettings();
+      return;
+    }
+    if (t.closest("#popOk") || t.id === "badgePop") { nextPop(); return; }
+    const cat = t.closest("[data-award-cat]");
+    if (cat) { awardCat = cat.dataset.awardCat; renderAwards(summary()); return; }
+
+    const nav = t.closest("[data-nav]");
+    if (nav) {
+      if (nav.hasAttribute("data-close")) closeProfile();
+      go(nav.dataset.nav);
+      return;
+    }
+    if (t.closest("[data-action='open-builder']")) { draft = null; go("builder"); return; }
+
+    // modal
+    if (t.id === "profileModal" || t.closest("[data-close]")) { closeProfile(); return; }
+    if (t.closest("#profileBtn")) { openProfile(); return; }
+    if (t.closest("#subjectBtn")) { openSubjectPanel(); return; }
+    if (t.closest("#subjPanelClose")) { closeSubjectPanel(); return; }
+    if (t.closest("#editNameBtn")) {
+      if ($("#profileNameInput").hidden) startNameEdit(); else stopNameEdit(true);
+      return;
+    }
+
+    // tugasan
+    const row = t.closest("[data-id]");
+    if (row && t.closest("[data-toggle]")) { toggleTask(row.dataset.id); return; }
+    if (row && t.closest("[data-del]")) { deleteTask(row.dataset.id); return; }
+    const f = t.closest("[data-filter]");
+    if (f) { filter = f.dataset.filter; renderTasks(); return; }
+    if (t.closest("#toggleAdd")) {
+      const form = $("#addForm");
+      form.hidden = !form.hidden;
+      $("#toggleAdd").textContent = form.hidden ? "＋ Tambah Tugasan" : "✕ Tutup Borang";
+      if (!form.hidden) {
+        fillSubjectSelect($("#taskSubject"), state.subjects[0] || "mat");
+        $("#taskDue").value = todayKey();
+        $("#taskInput").focus();
+      }
+      return;
+    }
+
+    // kalendar
+    const day = t.closest("[data-day]");
+    if (day) { selectedDay = day.dataset.day; renderCalendar(summary()); return; }
+    if (t.closest("#calPrev")) { calOffset--; drawMonth(); return; }
+    if (t.closest("#calNext")) { calOffset++; drawMonth(); return; }
+
+    // pembina jadual
+    const chip = t.closest("[data-day-chip]");
+    if (chip) {
+      const d = Number(chip.dataset.dayChip);
+      draft.days = draft.days.includes(d) ? draft.days.filter(x => x !== d) : draft.days.concat(d);
+      renderBuilder();
+      return;
+    }
+    const rm = t.closest("[data-remove-subject]");
+    if (rm) { const id = rm.closest("[data-subject]").dataset.subject; draft.subjects = draft.subjects.filter(x => x !== id); renderBuilder(); return; }
+    const add = t.closest("[data-add-subject]");
+    if (add) { draft.subjects.push(add.dataset.addSubject); renderBuilder(); $("#subjectTray").hidden = false; return; }
+    if (t.closest("#addSubjectBtn")) { $("#subjectTray").hidden = !$("#subjectTray").hidden; return; }
+    if (t.closest("#saveBtn")) { saveSchedule(); return; }
+
+    // fokus
+    const preset = t.closest(".focus__presets .pill");
+    if (preset) { setPreset(preset); return; }
+    if (t.closest("#startBtn")) { timer.running ? pauseTimer() : startTimer(); return; }
+    if (t.closest("#resetBtn")) { resetTimer(); return; }
+
+    // tetapan
+    if (t.closest("#resetAllBtn")) {
+      if (confirm("Padam semua tugasan, jadual dan statistik? Tindakan ini tidak boleh dibatalkan.")) {
+        resetTimer();
+        state = freshState();
+        save();
+        toast("Semua data dipadam.");
+        go("home");
+      }
+    }
+  });
+
+  document.addEventListener("change", e => {
+    if (e.target.id === "remindOn") { state.remind.on = e.target.checked; save(); toast(state.remind.on ? "Peringatan dihidupkan 🔔" : "Peringatan dimatikan"); if (state.remind.on) checkReminders(); }
+    if (e.target.id === "remindSoundOn") { state.remind.sound = e.target.checked; save(); if (state.remind.sound) chime(); }
+    if (e.target.id === "remindLead") { state.remind.lead = Number(e.target.value); save(); checkReminders(); }
+    if (e.target.id === "timeSelect" && draft) { draft.time = e.target.value; renderRepeatPreview(); }
+    if (e.target.id === "profileLevel") { setLevel(e.target.value); render(); toast(`Tingkatan ${state.level} disimpan.`); }
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !$("#badgePop").hidden) { nextPop(); return; }
+    if (e.key === "Escape" && !$("#remindBanner").hidden) { hideReminder(); return; }
+    if (e.key === "Escape" && !$("#profileModal").hidden) {
+      if (!$("#profileNameInput").hidden) stopNameEdit(false);
+      else if (!closeSubjectPanel()) closeProfile();
+    }
+    if (e.key === "Enter" && e.target.id === "profileNameInput") { e.preventDefault(); stopNameEdit(true); }
+  });
+
+  $("#addForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const title = $("#taskInput").value.trim();
+    const due = $("#taskDue").value;
+    if (!title || !due) return;
+    state.tasks.push({ id: uid(), title, subject: $("#taskSubject").value, due, time: null, kind: "manual", done: false, doneOn: null });
+    save();
+    $("#taskInput").value = "";
+    toast("Tugasan ditambah! 📝");
+    render();
+  });
+
+  $("#settingsForm").addEventListener("submit", e => {
+    e.preventDefault();
+    state.name = $("#nameInput").value.trim() || "Pelajar";
+    setLevel($("#levelSelect").value);
+    toast("Profil disimpan! 👍");
+    render();
+  });
+
+  // Simpan masa fokus jika tab ditutup semasa pemasa berjalan
+  window.addEventListener("pagehide", save);
+
+  /* ---------------- MULA ---------------- */
+  drawTimer();
+  go("home");
+  checkBadges(true);   // selaraskan lencana tanpa pop-up semasa buka aplikasi
+
+  // Peringatan: semak segera, kemudian setiap 20 saat, dan bila kembali ke tab
+  checkReminders();
+  setInterval(checkReminders, REMIND_EVERY_MS);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkReminders(); });
+})();

@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "StudyFlow – Pengurus Masa & Ulang Kaji",
+  "short_name": "StudyFlow",
+  "description": "Aplikasi pengurusan masa, tugasan dan Mod Fokus untuk pelajar sekolah menengah Malaysia (Tingkatan 1–5).",
+  "lang": "ms",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#bfe0ff",
+  "theme_color": "#3d7bff",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
