@@ -1349,7 +1349,5 @@
   // Peringatan: semak segera, kemudian setiap 20 saat, dan bila kembali ke tab
   checkReminders();
   setInterval(checkReminders, REMIND_EVERY_MS);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkReminders();
-                                                      
-
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkReminders();                                                   
 })();
