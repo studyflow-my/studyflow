@@ -1,0 +1,113 @@
+/* =========================================================
+   StudyFlow: Pemain Lo-Fi (tambahan berasingan)
+   Semua selektor bermula dengan .lofi : tidak menyentuh gaya sedia ada.
+   Mod gelap sendiri (kad gelap di atas latar cerah aplikasi).
+   ========================================================= */
+.lofi {
+  --lofi-card: #1b1c38;
+  --lofi-edge: #0f1026;
+  --lofi-raise: #26284a;
+  --lofi-raise-edge: #14152e;
+  --lofi-text: #ecedfa;
+  --lofi-muted: #9296bb;
+  --lofi-accent: #ffb86b;
+  --lofi-accent-edge: #c98440;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: "head tracks" "bar tracks" "note note";
+  gap: 16px 20px;
+  margin: 0;                           /* jarak antara kad diuruskan oleh .view { gap } anda */
+  padding: 20px;
+  color: var(--lofi-text);
+  background: var(--lofi-card);
+  border-radius: var(--radius, 24px);          /* token style.css anda */
+  box-shadow: 0 var(--depth, 6px) 0 var(--lofi-edge);   /* bayang tebal 3D, sama seperti .card */
+  font-family: var(--font-body, inherit);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.lofi *, .lofi *::before, .lofi *::after { box-sizing: border-box; }
+.lofi[data-mood="coffee"] { --lofi-accent: #ffb86b; --lofi-accent-edge: #c98440; }
+.lofi[data-mood="rain"]   { --lofi-accent: #6ec1ff; --lofi-accent-edge: #3a8ac4; }
+.lofi[data-mood="focus"]  { --lofi-accent: #b59cff; --lofi-accent-edge: #7f63d6; }
+.lofi h2, .lofi p { margin: 0; }
+.lofi svg { fill: currentColor; }
+.lofi button:focus-visible, .lofi input:focus-visible { outline: 3px solid var(--lofi-accent); outline-offset: 3px; }
+
+/* ---- sedang dimainkan ---- */
+.lofi__head { grid-area: head; display: flex; align-items: center; gap: 14px; padding: 12px; background: #0a0a18; border-radius: 18px; }
+.lofi__vinyl {
+  position: relative; width: 70px; height: 70px; flex: none; border-radius: 50%;
+  background: repeating-radial-gradient(circle, #15152a 0 3px, #1f2040 3px 5px);
+  box-shadow: 0 4px 0 #05050e;
+  animation: lofi-spin 6s linear infinite; animation-play-state: paused;
+}
+.lofi__vinyl span { position: absolute; inset: 24px; border-radius: 50%; background: var(--lofi-accent); box-shadow: 0 0 0 4px #15152a; transition: background .3s; }
+.lofi__vinyl span::after { content: ""; position: absolute; inset: 40%; border-radius: 50%; background: #0a0a18; }
+.lofi.is-playing .lofi__vinyl { animation-play-state: running; }
+@keyframes lofi-spin { to { transform: rotate(360deg); } }
+
+.lofi__now { flex: 1; min-width: 0; }
+.lofi__kicker { font-size: .74rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--lofi-accent); }
+.lofi__title { margin-top: 2px; font-size: 1.1rem; font-weight: 900; overflow-wrap: anywhere; color: var(--lofi-text); }
+.lofi__mood { margin-top: 2px; font-size: .82rem; color: var(--lofi-muted); }
+
+.lofi__eq { display: flex; align-items: flex-end; gap: 3px; height: 26px; flex: none; }
+.lofi__eq i { width: 4px; height: 6px; border-radius: 2px; background: var(--lofi-accent); animation: lofi-bounce 1s ease-in-out infinite; animation-play-state: paused; }
+.lofi__eq i:nth-child(2) { animation-delay: -.3s; animation-duration: .8s; }
+.lofi__eq i:nth-child(3) { animation-delay: -.6s; animation-duration: 1.1s; }
+.lofi__eq i:nth-child(4) { animation-delay: -.2s; animation-duration: .9s; }
+.lofi__eq i:nth-child(5) { animation-delay: -.5s; animation-duration: 1.2s; }
+.lofi.is-playing .lofi__eq i { animation-play-state: running; }
+@keyframes lofi-bounce { 0%, 100% { height: 6px; } 50% { height: 26px; } }
+
+/* ---- pilihan trek ---- */
+.lofi__tracks { grid-area: tracks; display: flex; flex-direction: column; gap: 10px; align-self: start; }
+.lofi__track {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 14px;
+  font: inherit; font-weight: 800; color: var(--lofi-text); text-align: left; cursor: pointer;
+  background: var(--lofi-raise); border: 2px solid transparent; border-bottom: 5px solid var(--lofi-raise-edge); border-radius: 16px;
+  transition: transform .08s, border-color .2s, background .2s;
+}
+.lofi__track:active { transform: translateY(3px); border-bottom-width: 2px; }
+.lofi__track-icon { font-size: 1.4rem; }
+.lofi__track-name { flex: 1; min-width: 0; }
+.lofi__track-name small { display: block; font-size: .78rem; font-weight: 700; color: var(--lofi-muted); }
+.lofi__track[aria-pressed="true"] { background: rgba(255, 255, 255, .08); border-color: var(--lofi-accent); border-bottom-color: var(--lofi-accent-edge); }
+.lofi__track[aria-pressed="true"] .lofi__track-name { color: var(--lofi-accent); }
+
+/* ---- kawalan ---- */
+.lofi__bar { grid-area: bar; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.lofi__controls { display: flex; align-items: center; gap: 14px; }
+.lofi__btn {
+  display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  color: var(--lofi-text); background: var(--lofi-raise); box-shadow: 0 5px 0 var(--lofi-raise-edge);
+  transition: transform .08s, box-shadow .08s, filter .15s;
+}
+.lofi__btn:hover { filter: brightness(1.12); }
+.lofi__btn:active { transform: translateY(5px); box-shadow: 0 0 0 var(--lofi-raise-edge); }
+.lofi__btn svg { width: 55%; height: 55%; }
+.lofi__btn--round { width: 48px; height: 48px; }
+.lofi__btn--play { width: 64px; height: 64px; color: #1a1205; background: var(--lofi-accent); box-shadow: 0 6px 0 var(--lofi-accent-edge); }
+.lofi__btn--play:active { transform: translateY(6px); box-shadow: 0 0 0 var(--lofi-accent-edge); }
+.lofi__btn--play svg { width: 48%; height: 48%; }
+.lofi__icon-pause { display: none; }
+.lofi.is-playing .lofi__icon-play { display: none; }
+.lofi.is-playing .lofi__icon-pause { display: block; }
+
+.lofi__volume { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 130px; color: var(--lofi-muted); }
+.lofi__volume svg { width: 22px; height: 22px; flex: none; }
+.lofi__volume input { flex: 1; min-width: 0; height: 28px; accent-color: var(--lofi-accent); }
+.lofi__note { grid-area: note; min-height: 1.1em; font-size: .78rem; text-align: center; color: var(--lofi-muted); }
+
+/* ---- telefon ---- */
+@media (max-width: 720px) {
+  .lofi { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "tracks" "bar" "note"; padding: 16px; }
+  .lofi__bar { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lofi__vinyl, .lofi__eq i { animation: none; }
+  .lofi__eq i { height: 14px; }
+}
