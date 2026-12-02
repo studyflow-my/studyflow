@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap">
 
   <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="lofi.css">   
 </head>
 <body>
 
@@ -281,10 +282,18 @@
             </div>
             <p class="focus__tip" id="motivation">💡 Simpan telefon dan fokus. Kamu boleh!</p>
             <p class="focus__meta">Keluar dari tab semasa fokus: <b id="distractCount">0</b> kali</p>
-          </section>
+        
+                  </section>
         </div>
 
+        <!-- ===== TAMPAL KAD LO-FI DI SINI ===== -->
+        <section class="lofi" id="lofi" ...>
+          ...
+        </section>
+
         <div class="grid-3">
+
+        
           <section class="card">
             <div class="card__head"><span class="icon-tile" style="--c:#3d7bff;--cd:#2556c9">📅</span><h2>Hari Ini</h2></div>
             <p class="today-date" data-today-long></p>
@@ -649,7 +658,8 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="script.js"></script>
+<script src="script.js"></script>    
+<script src="lofi.js"></script>   <!-- TAMBAH INI -->
 <script>
   // Daftar service worker (hanya di laman HTTPS / localhost; diabaikan di CodePen & file://)
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
