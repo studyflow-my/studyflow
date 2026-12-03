@@ -511,9 +511,8 @@
       html += `<button type="button" class="${cls.join(" ")}" data-day="${k}" aria-label="${fmtLong(d)}${dayTasks.length ? `, ${dayTasks.length} tugasan` : ""}">${d.getDate()}<span class="cal__dots">${dots.join("")}</span></button>`;
     }
     $("#calGrid").innerHTML = html;
-  }
-
-  /* ---------------- SKRIN: STATISTIK ---------------- */
+     }
+   /* ---------------- SKRIN: STATISTIK ---------------- */
   function renderStats(s) {
     $$("[data-focus-total]").forEach(el => { el.textContent = fmtDur(s.focusSec); });
     setDonut(s);
@@ -960,7 +959,7 @@
     timer.left = timer.total;
     $("#motivation").textContent = timer.mode === "focus"
       ? "💡 Simpan telefon dan fokus. Kamu boleh!"
-      : "🧃 Rehat sekejap: minum air dan regangkan badan.";
+      : "🧃 Rehat sekejap: minum air dan regangkan badan,";
     drawTimer();
   }
 
@@ -1014,7 +1013,7 @@
     remindShown = tasks;
     const first = tasks[0];
     const now = nowMinutes(), start = minutesOf(first.time);
-    const when = start > now ? `Bermula dalam ${start - now} minit` : start === now ? "Bermula sekarang" : `Bermula ${now - start} minit lalu`;
+    const when = start > now ? `Bermula dalam ${start - now} minit` : start === now ? "Bermula sekarang" : `Bermula ${now - start}minit lalu`;
     $("#remindKicker").textContent = isTest ? "🔔 Uji Peringatan (contoh)" : "🔔 Masa untuk belajar!";
     $("#remindTitle").textContent = tasks.length > 1 ? `${tasks.length} sesi ulang kaji` : subj(first.subject).name;
     $("#remindWhen").textContent = `${relDay(first.due)} · ${first.time} – ${addHour(first.time)} · ${when}`;
@@ -1349,5 +1348,7 @@
   // Peringatan: semak segera, kemudian setiap 20 saat, dan bila kembali ke tab
   checkReminders();
   setInterval(checkReminders, REMIND_EVERY_MS);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkReminders();                                                   
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkReminders();
+                                                      
+
 })();
