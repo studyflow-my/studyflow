@@ -297,7 +297,25 @@
                 <button type="button" class="btn btn--lav" id="resetBtn">↻ Set Semula</button>
               </div>
               <p class="focus__tip" id="motivation">💡 Simpan telefon dan fokus. Kamu boleh!</p>
-              <p class="focus__meta">Keluar dari tab semasa fokus: <b id="distractCount">0</b> kali</p>
+
+              <!-- ===== PENGAWAL FOKUS: Mod Rujukan & Strict Mode ===== -->
+              <div class="guard" id="guard">
+                <button type="button" class="guard__ref" id="refBtn" aria-pressed="false" disabled>
+                  <span class="guard__refIcon" id="refIcon" aria-hidden="true">📖</span>
+                  <span class="guard__refLabel" id="refLabel">Mod Rujukan</span>
+                  <span class="guard__quota"><span class="sr-only">Baki rujukan:</span><b id="refQuota">2/2</b></span>
+                </button>
+
+                <label class="switch-row guard__strict" id="strictWrap">
+                  <span><b>🔒 Strict Mode</b><small>Tukar sebelum tekan Mula</small></span>
+                  <input type="checkbox" class="switch" id="strictMode" role="switch">
+                </label>
+                <p class="guard__strictNote" id="strictNote" hidden>🔒 Tiada tempoh tenang 2 minit: setiap kali keluar tab terus didenda +5 minit, dan Mod Rujukan dimatikan.</p>
+
+                <p class="guard__status" id="guardStatus" role="status" aria-live="polite">🛡️ Pengawal fokus aktif bila kamu tekan Mula.</p>
+                <p class="guard__note" id="guardNote" role="alert" hidden></p>
+                <p class="guard__meta">Keluar tab sesi ini: <b id="distractCount">0</b> kali <span class="guard__penalty" id="guardPenalty" hidden></span></p>
+              </div>
             </div>
 
             <!-- #lofi membalut lajur 2 & 3 (display: contents dalam CSS) -->

@@ -208,6 +208,7 @@
     earned: {},         // { idLencana: masa diperoleh } – kekal walaupun streak putus
     remind: { on: true, sound: true, lead: 0 },   // tetapan peringatan waktu belajar
     music: { track: 0, vol: 60, stopOnEnd: true, favs: [], shuffle: false, repeat: "all" }, // pemain lo-fi: lagu terakhir, kelantangan, henti bila fokus tamat
+    guard: { strict: false },   // pengawal fokus: Strict Mode (pilihan pelajar)
     reminded: {}        // { idTugasan: true } – slot yang sudah diingatkan (elak berulang)
   });
 
@@ -876,21 +877,186 @@
 
   /* ---------------- MOD FOKUS (PEMASA) ---------------- */
   const RING_C = 2 * Math.PI * 84;
-  const timer = { mode: "focus", total: 1500, left: 1500, running: false, endAt: 0, id: null, last: 0, carry: 0, distract: 0, startDistract: 0, lastSave: 0 };
+  const timer = { mode: "focus", base: 1500, total: 1500, left: 1500, running: false, endAt: 0, id: null, last: 0, carry: 0, distract: 0, startDistract: 0, lastSave: 0 };
+
+  /* ======================================================
+     PENGAWAL FOKUS (keluar tab / aplikasi)
+     - Aktif HANYA semasa sesi Fokus sedang berjalan (bukan Rehat, bukan bila dijeda).
+     - Mod Biasa: tempoh tenang 2 minit; lebih dari itu = 1 kali keluar.
+         1–2 kali → teguran lembut, 3 kali ke atas → denda +5 minit.
+     - Mod Rujukan: kuota 2 kali setiap sesi, tiada had masa. Keluar tab tidak dikira
+       sehingga pelajar tekan "Sambung Fokus".
+     - Strict Mode: tiada tempoh tenang, setiap kali keluar terus didenda,
+       Mod Rujukan dimatikan.
+     Semua masa dikira dengan Date.now() supaya tepat walaupun tab di latar belakang.
+     ====================================================== */
+  const GUARD = {
+    REF_QUOTA: 2,            // kuota Mod Rujukan setiap sesi
+    GRACE_MS: 2 * 60 * 1000, // tempoh tenang (Mod Biasa)
+    WARN_UNTIL: 2,           // kali ke-1 & ke-2 = teguran lembut
+    PENALTY_MIN: 5,          // denda setiap pelanggaran
+    PENALTY_CAP_MIN: 20      // had denda maksimum satu sesi
+  };
+  const guard = { refLeft: GUARD.REF_QUOTA, refOn: false, awayAt: 0, awayRef: false, violations: 0, penaltyMin: 0 };
+
+  function guardSettings() {          // data lama mungkin tiada state.guard
+    if (!state.guard || typeof state.guard !== "object") state.guard = { strict: false };
+    if (typeof state.guard.strict !== "boolean") state.guard.strict = false;
+    return state.guard;
+  }
+  guardSettings();
+
+  const guardLive = () => timer.running && timer.mode === "focus";
+  const fmtAway = ms => { const s = Math.round(ms / 1000); return s < 60 ? `${s} saat` : `${Math.floor(s / 60)} min ${s % 60} saat`; };
+
+  // Sesi baharu / tamat / set semula / tukar mod → kosongkan semua keadaan pengawal
+  function guardReset() {
+    guard.refLeft = GUARD.REF_QUOTA;
+    guard.refOn = false;
+    guard.awayAt = 0;
+    guard.awayRef = false;
+    guard.violations = 0;
+    guard.penaltyMin = 0;
+    guardNote("");
+    drawGuard();
+  }
+
+  function guardNote(msg, kind = "") {
+    const el = $("#guardNote");
+    if (!el) return;
+    el.hidden = !msg;
+    el.textContent = msg;
+    el.className = "guard__note" + (kind ? " is-" + kind : "");
+  }
+
+  function drawGuard() {
+    const strict = guardSettings().strict;
+    const live = guardLive();
+    const ref = $("#refBtn");
+    if (!ref) return;
+
+    // Butang Mod Rujukan
+    ref.classList.toggle("is-on", guard.refOn);
+    $("#refQuota").textContent = `${guard.refLeft}/${GUARD.REF_QUOTA}`;
+    $("#refLabel").textContent = guard.refOn ? "Sambung Fokus" : "Mod Rujukan";
+    $("#refIcon").textContent = guard.refOn ? "✅" : "📖";
+    ref.disabled = !guard.refOn && (strict || !live || guard.refLeft <= 0);
+    ref.setAttribute("aria-pressed", String(guard.refOn));
+    ref.title = strict ? "Mod Rujukan dimatikan semasa Strict Mode"
+      : !live ? "Boleh digunakan semasa sesi Fokus sedang berjalan"
+      : guard.refLeft <= 0 && !guard.refOn ? "Kuota Mod Rujukan sesi ini sudah habis"
+      : guard.refOn ? "Tekan bila sudah kembali untuk sambung fokus"
+      : "Buka nota / past paper di tab lain tanpa dikira keluar";
+
+    // Strict Mode (dikunci semasa sesi berjalan supaya tidak boleh "lari")
+    const sw = $("#strictMode");
+    sw.checked = strict;
+    sw.disabled = timer.running;
+    $("#strictWrap").classList.toggle("is-locked", timer.running);
+    $("#strictNote").hidden = !strict;
+
+    // Status satu baris
+    const st = $("#guardStatus");
+    let msg, kind = "";
+    if (timer.mode !== "focus") { msg = "😌 Masa rehat: pengawal fokus berehat juga."; }
+    else if (!timer.running) { msg = timer.left < timer.total ? "⏸ Dijeda: keluar tab tidak dikira." : "🛡️ Pengawal fokus aktif bila kamu tekan Mula."; }
+    else if (guard.refOn) { msg = "📖 Mod Rujukan aktif: keluar tab tidak dikira."; kind = "ref"; }
+    else if (strict) { msg = "🔒 Strict Mode aktif: jangan keluar tab ya!"; kind = "strict"; }
+    else { msg = "🛡️ Pengawal aktif: tempoh tenang 2 minit jika keluar tab."; kind = "on"; }
+    st.textContent = msg;
+    st.className = "guard__status" + (kind ? " is-" + kind : "");
+
+    $("#guardPenalty").hidden = guard.penaltyMin <= 0;
+    $("#guardPenalty").textContent = `⏱ Denda sesi ini: +${guard.penaltyMin} minit`;
+    $("#distractCount").textContent = guard.violations;
+  }
+
+  // Tambah masa pada pemasa fokus yang sedang berjalan
+  function guardAddPenalty() {
+    const room = GUARD.PENALTY_CAP_MIN - guard.penaltyMin;
+    const add = Math.max(0, Math.min(GUARD.PENALTY_MIN, room));
+    if (!add) return 0;
+    guard.penaltyMin += add;
+    timer.endAt += add * 60000;
+    timer.total += add * 60;
+    timer.left = Math.max(0, Math.ceil((timer.endAt - Date.now()) / 1000));
+    drawTimer();
+    return add;
+  }
+
+  function guardViolation(awayMs) {
+    guard.violations += 1;
+    timer.distract += 1;                       // juga dikira untuk cabaran rahsia
+    const n = guard.violations;
+    const away = awayMs ? ` (${fmtAway(awayMs)})` : "";
+    if (guardSettings().strict) {
+      const add = guardAddPenalty();
+      const msg = add
+        ? `🔒 Strict Mode: kamu keluar tab${away}. Denda +${add} minit ditambah. Jom fokus semula! 💪`
+        : `🔒 Strict Mode: kamu keluar tab${away}. Denda sudah capai had ${GUARD.PENALTY_CAP_MIN} minit.`;
+      guardNote(msg, "penalty"); toast(add ? `⏱ +${add} minit denda` : "⚠️ Keluar tab dikesan");
+    } else if (n <= GUARD.WARN_UNTIL) {
+      guardNote(`😺 Eh, kamu keluar lebih 2 minit${away}. Tak apa, jom kembali fokus! (Teguran ${n}/${GUARD.WARN_UNTIL})`, "warn");
+      toast("😺 Jom kembali fokus!");
+    } else {
+      const add = guardAddPenalty();
+      const msg = add
+        ? `⏱ Kali ke-${n} keluar${away}. Denda +${add} minit ditambah pada sesi ini. Kamu boleh, teruskan! 💪`
+        : `⏱ Kali ke-${n} keluar${away}. Denda sudah capai had ${GUARD.PENALTY_CAP_MIN} minit, cuba kekal di sini ya.`;
+      guardNote(msg, "penalty"); toast(add ? `⏱ +${add} minit denda` : "⚠️ Keluar tab dikesan");
+    }
+    save();
+    drawGuard();
+  }
+
+  function guardOnHidden() {
+    if (!guardLive()) return;
+    guard.awayAt = Date.now();
+    guard.awayRef = guard.refOn;
+  }
+
+  function guardOnVisible() {
+    if (!guard.awayAt) return;
+    const awayMs = Date.now() - guard.awayAt;
+    const wasRef = guard.awayRef;
+    guard.awayAt = 0;
+    guard.awayRef = false;
+    if (!guardLive()) { drawGuard(); return; }          // sesi tamat / dijeda semasa keluar
+    if (wasRef || guard.refOn) { drawGuard(); return; } // Mod Rujukan: tidak dikira
+    if (guardSettings().strict) { guardViolation(awayMs); return; }
+    if (awayMs > GUARD.GRACE_MS) { guardViolation(awayMs); return; }
+    guardNote(`👍 Kamu kembali dalam ${fmtAway(awayMs)}, masih dalam tempoh tenang 2 minit. Tidak dikira.`, "ok");
+    drawGuard();
+  }
+
+  function guardToggleRef() {
+    if (guard.refOn) {
+      guard.refOn = false;
+      guardNote("🎯 Mod Rujukan tamat. Jom sambung fokus!", "ok");
+      toast("🎯 Sambung fokus!");
+    } else {
+      if (!guardLive() || guardSettings().strict || guard.refLeft <= 0) return;
+      guard.refLeft -= 1;
+      guard.refOn = true;
+      guardNote(`📖 Mod Rujukan aktif (baki ${guard.refLeft}/${GUARD.REF_QUOTA}). Buka nota atau past paper, kemudian tekan “Sambung Fokus”.`, "ref");
+      toast("📖 Mod Rujukan aktif");
+    }
+    drawGuard();
+  }
 
   function drawTimer() {
     const m = Math.floor(timer.left / 60), s = timer.left % 60;
     $("#timerDisplay").textContent = `${pad(m)}:${pad(s)}`;
     const bar = $("#ringBar");
     bar.style.strokeDasharray = RING_C;
-    bar.style.strokeDashoffset = RING_C * (1 - timer.left / timer.total);
+    bar.style.strokeDashoffset = RING_C * (1 - Math.min(1, timer.left / timer.total));
     $("#ring").classList.toggle("is-break", timer.mode === "break");
     $("#startBtn").textContent = timer.running ? "⏸ Jeda" : (timer.left < timer.total ? "▶ Sambung" : "▶ Mula");
     $("#timerLabel").textContent = timer.running
-      ? (timer.mode === "focus" ? "Sedang fokus…" : "Masa rehat 😌")
+      ? (timer.mode === "focus" ? (guard.refOn ? "Mod Rujukan 📖" : "Sedang fokus…") : "Masa rehat 😌")
       : (timer.left < timer.total ? "Dijeda" : (timer.mode === "focus" ? "Sedia untuk fokus" : "Sedia untuk rehat"));
-    $("#distractCount").textContent = timer.distract;
     document.title = timer.running ? `${pad(m)}:${pad(s)} · StudyFlow` : "StudyFlow";
+    drawGuard();
   }
 
   function tick() {
@@ -912,10 +1078,17 @@
     if (left === 0) finishTimer();
   }
 
+  function stopInterval() { if (timer.id) { clearInterval(timer.id); timer.id = null; } }
+
   function startTimer() {
     if (timer.running) return;
-    if (timer.left === 0) timer.left = timer.total;
-    if (timer.left === timer.total) timer.startDistract = timer.distract;  // sesi baharu
+    if (timer.left === 0) { timer.total = timer.base; timer.left = timer.total; }
+    if (timer.left === timer.total) {           // sesi baharu
+      timer.total = timer.base; timer.left = timer.total;
+      timer.startDistract = timer.distract;
+      guardReset();
+    }
+    stopInterval();                             // elak dua interval bertindih
     timer.running = true;
     timer.endAt = Date.now() + timer.left * 1000;
     timer.last = Date.now();
@@ -928,35 +1101,41 @@
   function pauseTimer() {
     if (!timer.running) return;
     tick();
-    clearInterval(timer.id);
+    stopInterval();
     timer.running = false;
+    guard.awayAt = 0;
     save();
     drawTimer();
   }
 
   function resetTimer() {
-    clearInterval(timer.id);
+    stopInterval();
     timer.running = false;
+    timer.total = timer.base;
     timer.left = timer.total;
+    guardReset();
     save();
     drawTimer();
   }
 
   function finishTimer() {
-    clearInterval(timer.id);
+    stopInterval();
     timer.running = false;
     if (timer.mode === "focus") {
-      if (timer.total >= 1500) {
+      if (timer.base >= 1500) {
         state.sessions += 1;
         if (timer.distract === timer.startDistract) state.perfect += 1;   // cabaran rahsia
       }
       save();
-      toast("Tahniah! Sesi fokus selesai 🎉 Masa untuk rehat.");
+      const extra = guard.penaltyMin ? ` (termasuk denda +${guard.penaltyMin} minit)` : "";
+      toast(`Tahniah! Sesi fokus selesai 🎉${extra} Masa untuk rehat.`);
       if (state.music && state.music.stopOnEnd && !lofiAudio.paused) lofiPause("⏹ Muzik dihentikan sebab sesi Fokus tamat.");
     } else {
       toast("Rehat tamat. Jom sambung fokus! 💪");
     }
+    timer.total = timer.base;
     timer.left = timer.total;
+    guardReset();
     drawTimer();
     render();
     checkBadges();
@@ -964,11 +1143,13 @@
 
   function setPreset(btn) {
     $$(".focus__presets .pill").forEach(p => p.classList.toggle("is-active", p === btn));
-    clearInterval(timer.id);
+    stopInterval();
     timer.running = false;
     timer.mode = btn.dataset.mode;
-    timer.total = Number(btn.dataset.minutes) * 60;
+    timer.base = Number(btn.dataset.minutes) * 60;
+    timer.total = timer.base;
     timer.left = timer.total;
+    guardReset();
     $("#motivation").textContent = timer.mode === "focus"
       ? "💡 Simpan telefon dan fokus. Kamu boleh!"
       : "🧃 Rehat sekejap: minum air dan regangkan badan.";
@@ -976,10 +1157,19 @@
   }
 
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden && timer.running && timer.mode === "focus") {
-      timer.distract += 1;
-      drawTimer();
-    }
+    if (document.hidden) guardOnHidden(); else guardOnVisible();
+  });
+  // Android / desktop: aplikasi ditutup ke latar belakang tanpa visibilitychange (jarang)
+  window.addEventListener("pageshow", () => { if (!document.hidden) guardOnVisible(); });
+
+  $("#refBtn").addEventListener("click", guardToggleRef);
+  $("#strictMode").addEventListener("change", e => {
+    if (timer.running) { e.target.checked = guardSettings().strict; return; }   // dikunci semasa sesi
+    guardSettings().strict = e.target.checked;
+    if (e.target.checked) guard.refOn = false;
+    save();
+    guardNote(e.target.checked ? "" : "🛡️ Strict Mode dimatikan: kembali ke Mod Fokus Biasa.", "ok");   // nota Strict sudah dipaparkan di bawah suis
+    drawGuard();
   });
 
 
