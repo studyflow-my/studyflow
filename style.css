@@ -1534,12 +1534,22 @@ body.modal-open { overflow: hidden; }
 .guard__quota { flex: none; font-size: .85rem; padding: 3px 9px; border-radius: 999px; background: #fff; color: var(--blue-dark); white-space: nowrap; }
 .guard__ref.is-on .guard__quota { color: var(--green-dark); }
 
-.guard .guard__strict { margin-bottom: 0; padding: 10px 12px; }
+.guard-card .guard__strict { margin-bottom: 10px; }
+.guard__lock { font-size: .82rem; font-weight: 800; color: #8a5a00; background: #fff6dd; border-radius: 12px; padding: 7px 10px; margin-top: 8px; }
+.guard-rules { list-style: none; margin: 12px 0 0; padding: 12px 14px; display: grid; gap: 6px; background: #f5f8ff; border-radius: 16px; font-size: .86rem; font-weight: 700; color: var(--ink); }
+.guard-rules li { padding-left: 16px; position: relative; line-height: 1.4; }
+.guard-rules li::before { content: ""; position: absolute; left: 2px; top: .55em; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
+.guard__chip {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px;
+  border: 2px solid #ffc6cd; border-radius: 999px; background: #ffeef0; color: var(--red-dark);
+  font: inherit; font-size: .82rem; font-weight: 900; cursor: pointer; box-shadow: 0 3px 0 #ffc6cd;
+}
+.guard__chip:active { transform: translateY(3px); box-shadow: none; }
 .guard__strict .switch:checked { background: var(--red); box-shadow: inset 0 3px 0 var(--red-dark); }
 .guard__strict .switch:checked::after { box-shadow: 0 3px 0 var(--red-dark); }
 .guard__strict.is-locked { cursor: not-allowed; opacity: .75; }
 .guard__strict.is-locked .switch { cursor: not-allowed; }
-.guard__strictNote { font-size: .8rem; font-weight: 800; color: var(--red-dark); background: #ffeef0; border-radius: 12px; padding: 7px 10px; line-height: 1.35; }
+.guard__strictNote { margin-top: 8px; font-size: .8rem; font-weight: 800; color: var(--red-dark); background: #ffeef0; border-radius: 12px; padding: 7px 10px; line-height: 1.35; }
 
 .guard__status { font-size: .84rem; font-weight: 800; color: var(--muted); }
 .guard__status.is-on { color: var(--blue-dark); }

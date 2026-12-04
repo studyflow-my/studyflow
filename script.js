@@ -948,12 +948,14 @@
       : guard.refOn ? "Tekan bila sudah kembali untuk sambung fokus"
       : "Buka nota / past paper di tab lain tanpa dikira keluar";
 
-    // Strict Mode (dikunci semasa sesi berjalan supaya tidak boleh "lari")
+    // Strict Mode (di Tetapan; dikunci semasa sesi berjalan supaya tidak boleh "lari")
     const sw = $("#strictMode");
     sw.checked = strict;
     sw.disabled = timer.running;
     $("#strictWrap").classList.toggle("is-locked", timer.running);
     $("#strictNote").hidden = !strict;
+    $("#strictLock").hidden = !timer.running;
+    $("#strictChip").hidden = !strict;   // penanda kecil dalam Mod Fokus
 
     // Status satu baris
     const st = $("#guardStatus");
@@ -961,7 +963,7 @@
     if (timer.mode !== "focus") { msg = "😌 Masa rehat: pengawal fokus berehat juga."; }
     else if (!timer.running) { msg = timer.left < timer.total ? "⏸ Dijeda: keluar tab tidak dikira." : "🛡️ Pengawal fokus aktif bila kamu tekan Mula."; }
     else if (guard.refOn) { msg = "📖 Mod Rujukan aktif: keluar tab tidak dikira."; kind = "ref"; }
-    else if (strict) { msg = "🔒 Strict Mode aktif: jangan keluar tab ya!"; kind = "strict"; }
+    else if (strict) { msg = "🎯 Setiap kali keluar tab akan didenda, kekal di sini ya!"; kind = "strict"; }
     else { msg = "🛡️ Pengawal aktif: tempoh tenang 2 minit jika keluar tab."; kind = "on"; }
     st.textContent = msg;
     st.className = "guard__status" + (kind ? " is-" + kind : "");
@@ -1168,7 +1170,7 @@
     guardSettings().strict = e.target.checked;
     if (e.target.checked) guard.refOn = false;
     save();
-    guardNote(e.target.checked ? "" : "🛡️ Strict Mode dimatikan: kembali ke Mod Fokus Biasa.", "ok");   // nota Strict sudah dipaparkan di bawah suis
+    toast(e.target.checked ? "🔒 Strict Mode dihidupkan" : "🛡️ Strict Mode dimatikan");
     drawGuard();
   });
 

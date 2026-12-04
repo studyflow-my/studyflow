@@ -298,7 +298,7 @@
               </div>
               <p class="focus__tip" id="motivation">💡 Simpan telefon dan fokus. Kamu boleh!</p>
 
-              <!-- ===== PENGAWAL FOKUS: Mod Rujukan & Strict Mode ===== -->
+              <!-- ===== PENGAWAL FOKUS: Mod Rujukan (Strict Mode ada di Tetapan) ===== -->
               <div class="guard" id="guard">
                 <button type="button" class="guard__ref" id="refBtn" aria-pressed="false" disabled>
                   <span class="guard__refIcon" id="refIcon" aria-hidden="true">📖</span>
@@ -306,11 +306,7 @@
                   <span class="guard__quota"><span class="sr-only">Baki rujukan:</span><b id="refQuota">2/2</b></span>
                 </button>
 
-                <label class="switch-row guard__strict" id="strictWrap">
-                  <span><b>🔒 Strict Mode</b><small>Tukar sebelum tekan Mula</small></span>
-                  <input type="checkbox" class="switch" id="strictMode" role="switch">
-                </label>
-                <p class="guard__strictNote" id="strictNote" hidden>🔒 Tiada tempoh tenang 2 minit: setiap kali keluar tab terus didenda +5 minit, dan Mod Rujukan dimatikan.</p>
+                <button type="button" class="guard__chip" id="strictChip" data-nav="settings" hidden title="Ubah di Tetapan">🔒 Strict Mode aktif <span aria-hidden="true">›</span></button>
 
                 <p class="guard__status" id="guardStatus" role="status" aria-live="polite">🛡️ Pengawal fokus aktif bila kamu tekan Mula.</p>
                 <p class="guard__note" id="guardNote" role="alert" hidden></p>
@@ -728,6 +724,24 @@
             <button type="button" class="btn btn--blue btn--block" data-action="open-builder">📅 Ubah Jadual Pintar</button>
             <p class="muted spaced">Padam semua tugasan dan mula semula dari kosong.</p>
             <button type="button" class="btn btn--red btn--block" id="resetAllBtn">🗑️ Padam Semua Data</button>
+          </section>
+
+          <!-- Pengawal Fokus: Strict Mode -->
+          <section class="card guard-card">
+            <div class="card__head"><span class="icon-tile" style="--c:#ff5a6a;--cd:#d63848">🛡️</span><h2>Pengawal Fokus</h2></div>
+            <label class="switch-row guard__strict" id="strictWrap">
+              <span><b>🔒 Strict Mode</b><small>Tiada tempoh tenang, tiada Mod Rujukan</small></span>
+              <input type="checkbox" class="switch" id="strictMode" role="switch">
+            </label>
+            <p class="guard__strictNote" id="strictNote" hidden>🔒 Strict Mode hidup: setiap kali keluar tab semasa Fokus terus didenda +5 minit, dan Mod Rujukan dimatikan.</p>
+            <p class="guard__lock" id="strictLock" hidden>⏳ Sesi Fokus sedang berjalan. Tukar selepas sesi tamat atau tekan Set Semula.</p>
+            <ul class="guard-rules">
+              <li><b>Tempoh tenang 2 minit:</b> keluar tab sekejap tidak dikira.</li>
+              <li><b>Kali ke-1 &amp; ke-2:</b> teguran lembut 😺</li>
+              <li><b>Kali ke-3 ke atas:</b> denda +5 minit (maksimum +20 minit).</li>
+              <li><b>📖 Mod Rujukan:</b> 2 kali setiap sesi untuk buka nota atau past paper.</li>
+              <li>Hanya aktif semasa sesi <b>Fokus</b> berjalan, bukan masa Rehat.</li>
+            </ul>
           </section>
 
           <!-- Peringatan Waktu Belajar -->
