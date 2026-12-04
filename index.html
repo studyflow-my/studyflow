@@ -93,6 +93,20 @@
       <ellipse cx="74" cy="70" rx="7" ry="4" fill="#ff9aa8" opacity=".75"/>
     </symbol>
 
+
+    <!-- Kucing dengan fon kepala (Mod Fokus) -->
+    <symbol id="cat-phones" viewBox="0 0 200 175">
+      <use href="#cat-peek" width="200" height="175"/>
+      <g stroke="#3b2a3f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M30 96 Q26 22 100 20 Q174 22 170 96" fill="none" stroke="#2556c9" stroke-width="10"/>
+        <path d="M30 96 Q26 22 100 20 Q174 22 170 96" fill="none" stroke="#5b93ff" stroke-width="4"/>
+        <rect x="14" y="76" width="30" height="46" rx="13" fill="#3d7bff"/>
+        <rect x="156" y="76" width="30" height="46" rx="13" fill="#3d7bff"/>
+        <rect x="20" y="86" width="10" height="26" rx="5" fill="#8db4ff" stroke="none"/>
+        <rect x="170" y="86" width="10" height="26" rx="5" fill="#8db4ff" stroke="none"/>
+      </g>
+    </symbol>
+
     <symbol id="grad-cap" viewBox="0 0 120 90">
       <g stroke="#17317a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
         <path d="M30 42 V62 Q60 80 90 62 V42" fill="#2a56c6"/>
@@ -242,80 +256,212 @@
           <article class="metric" style="--c:#d97a0b;--cs:#fff1de;--cd:#ffd9a8"><span class="metric__icon">🔥</span><div class="metric__text"><span>Hari Streak</span><b data-stat="streak">0</b></div></article>
         </div>
 
-        <div class="grid-main">
-          <section class="card">
-            <div class="card__head">
-              <span class="icon-tile" style="--c:#ff9f2e;--cd:#d97a0b">📋</span>
-              <h2>Tugasan Akan Datang</h2>
-              <button type="button" class="link-btn" data-nav="tasks">Lihat semua ›</button>
+        <!-- ===== MOD FOKUS (pemasa + pemain lo-fi + senarai lagu) ===== -->
+        <section class="card focus fx" aria-labelledby="focusTitle">
+          <div class="fx-head">
+            <span class="icon-tile icon-tile--lg" style="--c:#ff5a6a;--cd:#d63848">🎯</span>
+            <div class="fx-head__text">
+              <h2 id="focusTitle">Mod Fokus</h2>
+              <p class="muted">Fokus sekarang, kejayaan kemudian!</p>
             </div>
-            <ul class="task-list" id="homeTaskList"></ul>
-            <p class="empty-note" id="homeTaskEmpty" hidden>Semua tugasan selesai. Hebat! 🎉</p>
-          </section>
-
-          <!-- MOD FOKUS -->
-          <section class="card focus" aria-labelledby="focusTitle">
-            <div class="card__head"><span class="icon-tile" style="--c:#ff5a6a;--cd:#d63848">🎯</span><h2 id="focusTitle">Mod Fokus</h2></div>
-            <p class="muted">Fokus sekarang, kejayaan kemudian!</p>
-
-            <div class="focus__presets" role="group" aria-label="Pilih masa">
-              <button type="button" class="pill is-active" data-minutes="25" data-mode="focus">Fokus 25m</button>
-              <button type="button" class="pill" data-minutes="5" data-mode="break">Rehat 5m</button>
-              <button type="button" class="pill" data-minutes="15" data-mode="break">Rehat 15m</button>
+            <div class="fx-banner">
+              <b>🎧 20 Lagu Lo-Fi</b>
+              <span>Muzik tenang untuk fokus dan belajar lebih efektif.</span>
             </div>
+            <svg class="fx-cat" viewBox="0 0 200 175" aria-hidden="true"><use href="#cat-phones"/></svg>
+          </div>
 
-            <div class="ring" id="ring">
-              <svg viewBox="0 0 200 200" aria-hidden="true">
-                <circle class="ring__track" cx="100" cy="100" r="84" fill="none" stroke="#e3ebff" stroke-width="16"/>
-                <circle class="ring__bar" id="ringBar" cx="100" cy="100" r="84" fill="none" stroke="#3d7bff" stroke-width="16" stroke-linecap="round" transform="rotate(-90 100 100)"/>
-              </svg>
-              <div class="ring__center">
-                <span class="ring__time" id="timerDisplay">25:00</span>
-                <span class="ring__label" id="timerLabel">Sedia untuk fokus</span>
-              </div>
-            </div>
-
-            <div class="focus__actions">
-              <button type="button" class="btn btn--green" id="startBtn">▶ Mula</button>
-              <button type="button" class="btn btn--lav" id="resetBtn">↻ Set Semula</button>
-            </div>
-            <p class="focus__tip" id="motivation">💡 Simpan telefon dan fokus. Kamu boleh!</p>
-            <p class="focus__meta">Keluar dari tab semasa fokus: <b id="distractCount">0</b> kali</p>
-
-            <!-- ===== PEMAIN MUZIK LO-FI ===== -->
-            <div class="lofi" id="lofi" aria-label="Pemain muzik lo-fi">
-              <div class="lofi__head">
-                <span class="lofi__disc" id="lofiDisc" aria-hidden="true">🎧</span>
-                <div class="lofi__now">
-                  <small>Muzik Lo-Fi · Sedang dipilih</small>
-                  <b id="lofiTitle">1. Pagi Yang Tenang</b>
-                  <span class="lofi__mood" id="lofiMood">Piano Tenang</span>
+          <div class="fx-grid">
+            <!-- Lajur 1: Pemasa -->
+            <div class="fx-col fx-timer">
+              <div class="ring" id="ring">
+                <svg viewBox="0 0 200 200" aria-hidden="true">
+                  <circle class="ring__track" cx="100" cy="100" r="84" fill="none" stroke="#e3ebff" stroke-width="16"/>
+                  <circle class="ring__bar" id="ringBar" cx="100" cy="100" r="84" fill="none" stroke="#3d7bff" stroke-width="16" stroke-linecap="round" transform="rotate(-90 100 100)"/>
+                </svg>
+                <div class="ring__center">
+                  <svg class="ring__cap" viewBox="0 0 120 90" aria-hidden="true"><use href="#grad-cap"/></svg>
+                  <span class="ring__time" id="timerDisplay">25:00</span>
+                  <span class="ring__label" id="timerLabel">Sedia untuk fokus</span>
                 </div>
               </div>
 
-              <div class="lofi__controls">
-                <button type="button" class="lofi__btn" id="lofiPrev" aria-label="Lagu sebelum">⏮</button>
-                <button type="button" class="lofi__btn lofi__btn--play" id="lofiPlay" aria-label="Main">▶</button>
-                <button type="button" class="lofi__btn" id="lofiNext" aria-label="Lagu seterusnya">⏭</button>
+              <div class="focus__presets" role="group" aria-label="Pilih masa">
+                <button type="button" class="pill is-active" data-minutes="25" data-mode="focus">Fokus 25m</button>
+                <button type="button" class="pill" data-minutes="5" data-mode="break">Rehat 5m</button>
+                <button type="button" class="pill" data-minutes="15" data-mode="break">Rehat 15m</button>
+              </div>
+
+              <div class="focus__actions">
+                <button type="button" class="btn btn--green" id="startBtn">▶ Mula</button>
+                <button type="button" class="btn btn--lav" id="resetBtn">↻ Set Semula</button>
+              </div>
+              <p class="focus__tip" id="motivation">💡 Simpan telefon dan fokus. Kamu boleh!</p>
+              <p class="focus__meta">Keluar dari tab semasa fokus: <b id="distractCount">0</b> kali</p>
+            </div>
+
+            <!-- #lofi membalut lajur 2 & 3 (display: contents dalam CSS) -->
+            <div class="lofi" id="lofi">
+              <!-- Lajur 2: Pemain muzik -->
+              <div class="fx-col lofi__player" aria-label="Pemain muzik lo-fi" role="group">
+                <div class="lofi__art" aria-hidden="true">
+                  <svg viewBox="0 0 360 270" preserveAspectRatio="xMidYMid slice">
+                    <defs>
+                      <linearGradient id="lfWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3f86"/><stop offset="1" stop-color="#1c2a5c"/></linearGradient>
+                      <linearGradient id="lfSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16245c"/><stop offset="1" stop-color="#3a5bb0"/></linearGradient>
+                      <radialGradient id="lfGlow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffd772" stop-opacity=".75"/><stop offset="1" stop-color="#ffd772" stop-opacity="0"/></radialGradient>
+                      <clipPath id="lfWin"><rect x="150" y="18" width="192" height="150" rx="8"/></clipPath>
+                    </defs>
+                    <rect width="360" height="270" fill="url(#lfWall)"/>
+                    <!-- tingkap + bandar + hujan -->
+                    <rect x="150" y="18" width="192" height="150" rx="8" fill="url(#lfSky)"/>
+                    <g clip-path="url(#lfWin)">
+                      <g fill="#122050">
+                        <rect x="150" y="98" width="30" height="80"/><rect x="182" y="78" width="26" height="100"/><rect x="210" y="108" width="34" height="70"/>
+                        <rect x="246" y="70" width="22" height="108"/><rect x="270" y="96" width="32" height="82"/><rect x="304" y="84" width="40" height="94"/>
+                      </g>
+                      <g fill="#ffd772" opacity=".85">
+                        <rect x="188" y="88" width="4" height="5"/><rect x="198" y="100" width="4" height="5"/><rect x="188" y="116" width="4" height="5"/>
+                        <rect x="252" y="82" width="4" height="5"/><rect x="258" y="98" width="4" height="5"/><rect x="252" y="126" width="4" height="5"/>
+                        <rect x="312" y="94" width="4" height="5"/><rect x="326" y="110" width="4" height="5"/><rect x="318" y="130" width="4" height="5"/>
+                        <rect x="218" y="118" width="4" height="5"/><rect x="278" y="108" width="4" height="5"/><rect x="158" y="110" width="4" height="5"/>
+                      </g>
+                      <g class="lf-rain" stroke="#a9c3ff" stroke-width="2" stroke-linecap="round" opacity=".55">
+                        <path d="M162 -10 l-5 16 M190 10 l-5 16 M218 -4 l-5 16 M246 20 l-5 16 M274 2 l-5 16 M302 -8 l-5 16 M330 14 l-5 16
+                                 M170 46 l-5 16 M200 62 l-5 16 M228 40 l-5 16 M258 70 l-5 16 M286 50 l-5 16 M316 66 l-5 16 M340 44 l-5 16
+                                 M164 100 l-5 16 M196 122 l-5 16 M226 96 l-5 16 M254 128 l-5 16 M284 104 l-5 16 M312 130 l-5 16 M338 100 l-5 16
+                                 M162 140 l-5 16 M190 160 l-5 16 M218 146 l-5 16 M246 170 l-5 16 M274 152 l-5 16 M302 142 l-5 16 M330 164 l-5 16"/>
+                      </g>
+                    </g>
+                    <path d="M246 18 V168 M150 92 H342" stroke="#3a2a4a" stroke-width="6"/>
+                    <rect x="150" y="18" width="192" height="150" rx="8" fill="none" stroke="#3a2a4a" stroke-width="7"/>
+                    <!-- cahaya lampu -->
+                    <ellipse class="lf-glow" cx="150" cy="170" rx="150" ry="110" fill="url(#lfGlow)"/>
+                    <!-- meja -->
+                    <rect x="0" y="206" width="360" height="64" fill="#b8693a"/>
+                    <rect x="0" y="200" width="360" height="12" rx="4" fill="#d98d55"/>
+                    <!-- pokok -->
+                    <g stroke="#2a3a1e" stroke-width="2.5" stroke-linejoin="round">
+                      <path d="M28 168 Q22 140 34 120 Q44 142 38 168 Z" fill="#5fc46a"/>
+                      <path d="M40 168 Q44 130 66 116 Q66 146 48 170 Z" fill="#4aa957"/>
+                      <path d="M30 170 Q8 150 6 130 Q30 140 38 166 Z" fill="#6fd27a"/>
+                      <path d="M20 166 H62 L56 204 H26 Z" fill="#e8925a"/>
+                      <rect x="16" y="160" width="50" height="10" rx="4" fill="#f2a46c"/>
+                    </g>
+                    <!-- lampu -->
+                    <g stroke="#1d2342" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+                      <ellipse cx="96" cy="202" rx="26" ry="7" fill="#3b4266"/>
+                      <path d="M96 198 L86 132 L132 82" fill="none" stroke="#3b4266" stroke-width="7"/>
+                      <circle cx="86" cy="132" r="6" fill="#4b5380"/>
+                      <path d="M112 62 Q140 44 168 72 L150 104 Q124 106 100 92 Z" fill="#4b5380"/>
+                      <ellipse cx="128" cy="98" rx="14" ry="7" fill="#fff2b8" stroke="none" transform="rotate(30 128 98)"/>
+                    </g>
+                    <!-- cawan + wap -->
+                    <g class="lf-steam" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55">
+                      <path d="M128 168 q-6 -8 0 -16 q6 -8 0 -16"/><path d="M140 170 q-6 -8 0 -16 q6 -8 0 -16"/>
+                    </g>
+                    <g stroke="#1d2342" stroke-width="3" stroke-linejoin="round">
+                      <path d="M120 176 H150 V198 Q150 206 142 206 H128 Q120 206 120 198 Z" fill="#ffffff"/>
+                      <path d="M150 182 Q160 182 160 190 Q160 198 150 196" fill="none"/>
+                    </g>
+                    <!-- buku tersusun -->
+                    <g stroke="#1d2342" stroke-width="3" stroke-linejoin="round">
+                      <rect x="292" y="186" width="62" height="16" rx="3" fill="#3d7bff"/>
+                      <rect x="298" y="172" width="54" height="15" rx="3" fill="#ff9f2e"/>
+                      <rect x="294" y="158" width="58" height="15" rx="3" fill="#58c84a"/>
+                    </g>
+                    <!-- buku terbuka -->
+                    <g stroke="#1d2342" stroke-width="3" stroke-linejoin="round">
+                      <path d="M168 210 Q210 196 232 206 Q254 196 296 210 L292 222 Q254 212 232 222 Q210 212 172 222 Z" fill="#fff8ee"/>
+                      <path d="M232 206 V222" fill="none"/>
+                    </g>
+                    <!-- kucing tidur dengan fon kepala -->
+                    <g class="lf-cat">
+                      <g stroke="#3b2a3f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+                        <path d="M226 210 Q226 150 276 150 Q316 152 312 196 Q310 212 290 212 Z" fill="#f2a85c"/>
+                        <path d="M300 206 Q330 204 326 180" fill="none" stroke="#3b2a3f" stroke-width="12"/>
+                        <path d="M300 206 Q330 204 326 180" fill="none" stroke="#f2a85c" stroke-width="6"/>
+                        <path d="M186 140 L190 104 L216 124 Z" fill="#f2a85c"/>
+                        <path d="M262 140 L258 104 L232 124 Z" fill="#f2a85c"/>
+                        <ellipse cx="224" cy="160" rx="46" ry="38" fill="#fff8ee"/>
+                        <path d="M190 132 Q206 118 224 124 Q214 146 194 148 Z" fill="#f2a85c" stroke="none"/>
+                        <path d="M204 162 Q210 168 216 162 M232 162 Q238 168 244 162" fill="none"/>
+                        <path d="M221 172 h6 l-3 4 z" fill="#e0707f" stroke-width="2"/>
+                        <ellipse cx="200" cy="206" rx="16" ry="8" fill="#fff8ee"/>
+                        <ellipse cx="240" cy="208" rx="16" ry="8" fill="#fff8ee"/>
+                        <!-- fon kepala -->
+                        <path d="M180 158 Q178 104 224 102 Q270 104 268 158" fill="none" stroke="#2556c9" stroke-width="7"/>
+                        <rect x="168" y="146" width="20" height="32" rx="9" fill="#3d7bff"/>
+                        <rect x="260" y="146" width="20" height="32" rx="9" fill="#3d7bff"/>
+                      </g>
+                      <ellipse cx="200" cy="176" rx="7" ry="4" fill="#ff9aa8" opacity=".8"/>
+                      <ellipse cx="248" cy="176" rx="7" ry="4" fill="#ff9aa8" opacity=".8"/>
+                      <g class="lf-z" fill="#ffffff" font-family="Baloo 2, Nunito, sans-serif" font-weight="800">
+                        <text x="270" y="128" font-size="16">z</text><text x="284" y="112" font-size="12">z</text>
+                      </g>
+                    </g>
+                  </svg>
+                </div>
+
+                <div class="lofi__now">
+                  <div class="lofi__titlerow">
+                    <b id="lofiTitle">Pagi Yang Tenang</b>
+                    <button type="button" class="lofi__fav lofi__fav--big" id="lofiFav" aria-pressed="false" aria-label="Tambah ke kegemaran">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>
+                    </button>
+                  </div>
+                  <span class="lofi__mood" id="lofiMood">Piano Tenang</span>
+                </div>
+
+                <div class="lofi__seek">
+                  <input type="range" id="lofiSeek" min="0" max="1000" value="0" step="1" aria-label="Kedudukan lagu">
+                  <div class="lofi__times"><span id="lofiCur">0:00</span><span id="lofiDur">0:00</span></div>
+                </div>
+
+                <div class="lofi__controls">
+                  <button type="button" class="lofi__btn lofi__btn--ghost" id="lofiShuffle" aria-pressed="false" aria-label="Rawak">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8C14.3 15 15.5 16 17.5 16H21M17.5 13l3.5 3-3.5 3M3 16h3.5c1.4 0 2.4-.5 3.2-1.4M13.3 9.4C14.1 8.5 15.1 8 16.5 8H21M17.5 5l3.5 3-3.5 3"/></svg>
+                  </button>
+                  <button type="button" class="lofi__btn" id="lofiPrev" aria-label="Lagu sebelum">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M19 5v14L8 12z"/><path d="M5 5v14"/></svg>
+                  </button>
+                  <button type="button" class="lofi__btn lofi__btn--play" id="lofiPlay" aria-label="Main"></button>
+                  <button type="button" class="lofi__btn" id="lofiNext" aria-label="Lagu seterusnya">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M5 5v14l11-7z"/><path d="M19 5v14"/></svg>
+                  </button>
+                  <button type="button" class="lofi__btn lofi__btn--ghost" id="lofiRepeat" aria-label="Ulang">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3"/></svg>
+                    <i class="lofi__one" aria-hidden="true">1</i>
+                  </button>
+                </div>
+
                 <label class="lofi__vol">
-                  <span aria-hidden="true" id="lofiVolIcon">🔉</span>
+                  <span class="lofi__volicon" id="lofiVolIcon" aria-hidden="true">🔉</span>
                   <span class="sr-only">Kelantangan</span>
                   <input type="range" id="lofiVol" min="0" max="100" value="60">
+                  <span class="lofi__volicon" aria-hidden="true">🔊</span>
+                </label>
+
+                <p class="lofi__status" id="lofiStatus" role="status" aria-live="polite">Pilih lagu untuk mula mendengar.</p>
+
+                <label class="lofi__opt">
+                  <input type="checkbox" id="lofiStopOnEnd" checked>
+                  <span>Hentikan muzik bila pemasa Fokus tamat</span>
                 </label>
               </div>
 
-              <div class="lofi__bar" aria-hidden="true"><div class="lofi__fill" id="lofiFill"></div></div>
-              <p class="lofi__status" id="lofiStatus" role="status" aria-live="polite">Pilih lagu untuk mula mendengar.</p>
-
-              <ol class="lofi__list" id="lofiList" aria-label="Senarai 20 lagu lo-fi"></ol>
-
-              <label class="lofi__opt">
-                <input type="checkbox" id="lofiStopOnEnd" checked>
-                <span>Hentikan muzik bila pemasa Fokus tamat</span>
-              </label>
+              <!-- Lajur 3: Senarai lagu -->
+              <div class="fx-col lofi__side">
+                <div class="lofi__sidehead">
+                  <span class="lofi__note" aria-hidden="true">🎵</span>
+                  <h3>Senarai 20 Lagu Lo&#8209;Fi</h3>
+                  <span class="lofi__count" id="lofiCount">1 – 20</span>
+                </div>
+                <ol class="lofi__list" id="lofiList" aria-label="Senarai lagu lo-fi"></ol>
+              </div>
             </div>
-          </section>
-        </div>
+          </div>
+        </section>
 
         <div class="grid-3">
           <section class="card">

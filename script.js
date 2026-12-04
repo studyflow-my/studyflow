@@ -207,7 +207,7 @@
     perfect: 0,         // sesi fokus habis tanpa keluar tab (cabaran rahsia)
     earned: {},         // { idLencana: masa diperoleh } – kekal walaupun streak putus
     remind: { on: true, sound: true, lead: 0 },   // tetapan peringatan waktu belajar
-    music: { track: 0, vol: 60, stopOnEnd: true }, // pemain lo-fi: lagu terakhir, kelantangan, henti bila fokus tamat
+    music: { track: 0, vol: 60, stopOnEnd: true, favs: [], shuffle: false, repeat: "all" }, // pemain lo-fi: lagu terakhir, kelantangan, henti bila fokus tamat
     reminded: {}        // { idTugasan: true } – slot yang sudah diingatkan (elak berulang)
   });
 
@@ -381,9 +381,14 @@
 
   /* ---------------- SKRIN: UTAMA ---------------- */
   function renderHome(s) {
-    const upcoming = sortTasks(state.tasks.filter(t => !t.done)).slice(0, 4);
-    $("#homeTaskList").innerHTML = upcoming.map(t => taskRow(t)).join("");
-    $("#homeTaskEmpty").hidden = upcoming.length > 0;
+    // Senarai tugasan kini hanya di skrin Tugasan (kod ini selamat jika kad tiada)
+    const homeList = $("#homeTaskList");
+    if (homeList) {
+      const upcoming = sortTasks(state.tasks.filter(t => !t.done)).slice(0, 4);
+      homeList.innerHTML = upcoming.map(t => taskRow(t)).join("");
+      const homeEmpty = $("#homeTaskEmpty");
+      if (homeEmpty) homeEmpty.hidden = upcoming.length > 0;
+    }
 
     const today = sortTasks(state.tasks.filter(t => t.due === todayKey()));
     $("#homeTodayList").innerHTML = today.length
@@ -947,7 +952,7 @@
       }
       save();
       toast("Tahniah! Sesi fokus selesai 🎉 Masa untuk rehat.");
-      if (state.music.stopOnEnd && !lofiAudio.paused) lofiPause("⏹ Muzik dihentikan sebab sesi Fokus tamat.");
+      if (state.music && state.music.stopOnEnd && !lofiAudio.paused) lofiPause("⏹ Muzik dihentikan sebab sesi Fokus tamat.");
     } else {
       toast("Rehat tamat. Jom sambung fokus! 💪");
     }
@@ -1235,11 +1240,34 @@
     { title: "Esok Pasti Boleh",      mood: "Semangat",          src: "audio/lofi-20.mp3" }
   ];
 
+  // Pastikan tetapan muzik lengkap (data lama mungkin tiada medan baharu)
+  function lofiMusic() {
+    const d = { track: 0, vol: 60, stopOnEnd: true, favs: [], shuffle: false, repeat: "all" };
+    if (!state.music || typeof state.music !== "object") state.music = {};
+    for (const k in d) if (state.music[k] === undefined) state.music[k] = d[k];
+    if (!Array.isArray(state.music.favs)) state.music.favs = [];
+    return state.music;
+  }
+  lofiMusic();
+
   const lofiAudio = new Audio();
   lofiAudio.preload = "none";           // muat hanya bila lagu dipilih (jimat data)
   const lofiFailed = new Set();
-  let lofiIdx = Math.min(Number(state.music?.track) || 0, LOFI_TRACKS.length - 1);
+  let lofiIdx = Math.min(Number(state.music.track) || 0, LOFI_TRACKS.length - 1);
   let lofiWanted = false;               // pengguna mahu lagu sedang dimainkan
+  let lofiSeeking = false;              // pengguna sedang seret bar kedudukan
+
+  const LOFI_ICON = {
+    play:  '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M8 5v14l11-7z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>'
+  };
+  const lofiTime = s => {
+    if (!isFinite(s) || s < 0) return "0:00";
+    s = Math.floor(s);
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  };
+  const lofiIsFav = i => lofiMusic().favs.includes(i);
 
   function lofiStatus(msg, kind = "") {
     const el = $("#lofiStatus");
@@ -1249,27 +1277,63 @@
 
   function lofiBuildList() {
     $("#lofiList").innerHTML = LOFI_TRACKS.map((t, i) => `
-      <li><button type="button" class="lofi__item" data-track="${i}">
-        <span class="lofi__num">${i + 1}</span>
-        <span class="lofi__name">${esc(t.title)}</span>
-        <span class="lofi__eq" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="lofi__tag">${esc(t.mood)}</span>
-      </button></li>`).join("");
+      <li class="lofi__row">
+        <button type="button" class="lofi__item" data-track="${i}">
+          <span class="lofi__num"><span class="lofi__n">${i + 1}</span>${LOFI_ICON.play}</span>
+          <span class="lofi__meta">
+            <span class="lofi__name">${esc(t.title)}</span>
+            <span class="lofi__tag">${esc(t.mood)}</span>
+          </span>
+          <span class="lofi__eq" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+        <button type="button" class="lofi__fav" data-fav="${i}" aria-pressed="false" aria-label="Kegemaran: ${esc(t.title)}">${LOFI_ICON.heart}</button>
+      </li>`).join("");
+    $("#lofiCount").textContent = `1 – ${LOFI_TRACKS.length}`;
+  }
+
+  function lofiSetRange(el, pct) { el.style.setProperty("--p", Math.max(0, Math.min(100, pct)) + "%"); }
+
+  function lofiUpdateTime() {
+    const d = lofiAudio.duration, c = lofiAudio.currentTime;
+    $("#lofiDur").textContent = lofiTime(d);
+    if (lofiSeeking) return;
+    $("#lofiCur").textContent = lofiTime(c);
+    const seek = $("#lofiSeek");
+    const v = d ? Math.round(c / d * 1000) : 0;
+    seek.value = v;
+    lofiSetRange(seek, v / 10);
   }
 
   function lofiUpdateUI() {
+    const m = lofiMusic();
     const t = LOFI_TRACKS[lofiIdx];
-    $("#lofiTitle").textContent = `${lofiIdx + 1}. ${t.title}`;
+    $("#lofiTitle").textContent = t.title;
     $("#lofiMood").textContent = t.mood;
     const playing = lofiWanted && !lofiAudio.paused && !lofiAudio.ended && !lofiFailed.has(lofiIdx);
     $("#lofi").classList.toggle("is-playing", playing);
-    $("#lofiPlay").textContent = playing ? "⏸" : "▶";
+    $("#lofiPlay").innerHTML = playing ? LOFI_ICON.pause : LOFI_ICON.play;
     $("#lofiPlay").setAttribute("aria-label", playing ? "Jeda" : "Main");
-    $$("#lofiList .lofi__item").forEach((b, i) => {
-      b.classList.toggle("is-active", i === lofiIdx);
-      b.classList.toggle("is-error", lofiFailed.has(i));
+
+    const fav = lofiIsFav(lofiIdx);
+    $("#lofiFav").classList.toggle("is-fav", fav);
+    $("#lofiFav").setAttribute("aria-pressed", String(fav));
+    $("#lofiFav").setAttribute("aria-label", fav ? "Buang dari kegemaran" : "Tambah ke kegemaran");
+
+    $("#lofiShuffle").classList.toggle("is-on", m.shuffle);
+    $("#lofiShuffle").setAttribute("aria-pressed", String(m.shuffle));
+    const rep = $("#lofiRepeat");
+    rep.classList.toggle("is-on", m.repeat !== "off");
+    rep.classList.toggle("is-one", m.repeat === "one");
+    rep.setAttribute("aria-label", { off: "Ulang: tutup", all: "Ulang: semua lagu", one: "Ulang: satu lagu" }[m.repeat]);
+
+    $$("#lofiList .lofi__row").forEach((row, i) => {
+      const b = row.querySelector(".lofi__item"), f = row.querySelector(".lofi__fav");
+      row.classList.toggle("is-active", i === lofiIdx);
+      row.classList.toggle("is-error", lofiFailed.has(i));
       b.setAttribute("aria-pressed", String(i === lofiIdx));
       b.setAttribute("aria-label", `${i + 1}. ${LOFI_TRACKS[i].title}, ${LOFI_TRACKS[i].mood}${i === lofiIdx && playing ? ", sedang dimainkan" : ""}`);
+      f.classList.toggle("is-fav", lofiIsFav(i));
+      f.setAttribute("aria-pressed", String(lofiIsFav(i)));
     });
     if ("mediaSession" in navigator && window.MediaMetadata) {
       navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: "StudyFlow Lo-Fi", album: t.mood });
@@ -1278,12 +1342,27 @@
 
   function lofiSelect(i, autoplay = true) {
     lofiIdx = (i + LOFI_TRACKS.length) % LOFI_TRACKS.length;
-    state.music.track = lofiIdx; save();
+    lofiMusic().track = lofiIdx; save();
     lofiAudio.src = LOFI_TRACKS[lofiIdx].src;
+    lofiUpdateTime();
     lofiUpdateUI();
-    const item = $(`#lofiList [data-track="${lofiIdx}"]`);
-    if (item) item.scrollIntoView({ block: "nearest" });
+    const row = $(`#lofiList [data-track="${lofiIdx}"]`);
+    const list = $("#lofiList");
+    if (row && list) {   // tatal senarai sahaja (bukan seluruh halaman)
+      const top = row.offsetTop - list.offsetTop, bottom = top + row.offsetHeight;
+      if (top < list.scrollTop) list.scrollTop = top - 6;
+      else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight + 6;
+    }
     if (autoplay) lofiPlay(); else lofiStatus("Tekan ▶ untuk main.");
+  }
+
+  // Lagu seterusnya ikut mod Rawak
+  function lofiNextIndex() {
+    if (lofiMusic().shuffle && LOFI_TRACKS.length > 1) {
+      let n; do { n = Math.floor(Math.random() * LOFI_TRACKS.length); } while (n === lofiIdx);
+      return n;
+    }
+    return lofiIdx + 1;
   }
 
   function lofiPlay() {
@@ -1314,6 +1393,7 @@
     const t = LOFI_TRACKS[lofiIdx];
     if (!navigator.onLine) lofiStatus("📡 Tiada sambungan internet. Muzik perlukan internet; cuba lagi bila sudah online.", "error");
     else lofiStatus(`😿 Maaf, “${t.title}” gagal dimuatkan. Semak pautan fail, atau pilih lagu lain.`, "error");
+    lofiUpdateTime();
     lofiUpdateUI();
   }
 
@@ -1326,11 +1406,17 @@
   lofiAudio.addEventListener("pause", () => { if (!lofiAudio.ended) lofiWanted = false; lofiUpdateUI(); });
   lofiAudio.addEventListener("waiting", () => { if (lofiWanted) lofiStatus("⏳ Memuatkan lagu…"); });
   lofiAudio.addEventListener("error", lofiOnError);
-  lofiAudio.addEventListener("ended", () => lofiSelect(lofiIdx + 1, true));   // terus ke lagu seterusnya
-  lofiAudio.addEventListener("timeupdate", () => {
-    const d = lofiAudio.duration;
-    $("#lofiFill").style.width = d ? (lofiAudio.currentTime / d * 100) + "%" : "0%";
+  lofiAudio.addEventListener("ended", () => {
+    const m = lofiMusic();
+    if (m.repeat === "one") { lofiAudio.currentTime = 0; lofiPlay(); return; }
+    if (m.repeat === "off" && !m.shuffle && lofiIdx === LOFI_TRACKS.length - 1) {
+      lofiWanted = false; lofiStatus("✅ Senarai lagu tamat."); lofiUpdateUI(); return;
+    }
+    lofiSelect(lofiNextIndex(), true);   // terus ke lagu seterusnya
   });
+  lofiAudio.addEventListener("timeupdate", lofiUpdateTime);
+  lofiAudio.addEventListener("loadedmetadata", lofiUpdateTime);
+  lofiAudio.addEventListener("durationchange", lofiUpdateTime);
   window.addEventListener("offline", () => { if (lofiWanted) lofiStatus("📡 Sambungan internet terputus. Muzik mungkin berhenti.", "error"); });
   window.addEventListener("online", () => { if (lofiFailed.has(lofiIdx)) lofiStatus("✅ Sambungan kembali. Tekan ▶ untuk cuba lagi.", "ok"); });
 
@@ -1338,27 +1424,75 @@
     const vol = Math.max(0, Math.min(100, Number(v)));
     lofiAudio.volume = vol / 100;
     $("#lofiVol").value = vol;
-    $("#lofiVolIcon").textContent = vol === 0 ? "🔇" : vol < 50 ? "🔉" : "🔊";
-    state.music.vol = vol;
+    lofiSetRange($("#lofiVol"), vol);
+    $("#lofiVolIcon").textContent = vol === 0 ? "🔇" : vol < 50 ? "🔈" : "🔉";
+    lofiMusic().vol = vol;
+  }
+
+  function lofiToggleFav(i) {
+    const m = lofiMusic();
+    const at = m.favs.indexOf(i);
+    if (at >= 0) m.favs.splice(at, 1); else m.favs.push(i);
+    save();
+    lofiUpdateUI();
+    lofiStatus(at >= 0 ? `💔 “${LOFI_TRACKS[i].title}” dibuang dari kegemaran.` : `❤️ “${LOFI_TRACKS[i].title}” ditambah ke kegemaran.`, at >= 0 ? "" : "ok");
   }
 
   $("#lofi").addEventListener("click", e => {
+    const fav = e.target.closest("[data-fav]");
+    if (fav) { lofiToggleFav(Number(fav.dataset.fav)); return; }
     const item = e.target.closest("[data-track]");
-    if (item) { lofiSelect(Number(item.dataset.track), true); return; }
+    if (item) {
+      const i = Number(item.dataset.track);
+      if (i === lofiIdx && lofiWanted && !lofiAudio.paused) lofiPause();   // tekan lagu sama = jeda
+      else if (i === lofiIdx && lofiAudio.src && !lofiFailed.has(i)) lofiPlay();
+      else lofiSelect(i, true);
+      return;
+    }
+    if (e.target.closest("#lofiFav")) { lofiToggleFav(lofiIdx); return; }
     if (e.target.closest("#lofiPlay")) { (lofiWanted && !lofiAudio.paused) ? lofiPause() : lofiPlay(); return; }
-    if (e.target.closest("#lofiPrev")) { lofiSelect(lofiIdx - 1, true); return; }
-    if (e.target.closest("#lofiNext")) { lofiSelect(lofiIdx + 1, true); return; }
+    if (e.target.closest("#lofiPrev")) {
+      if (lofiAudio.currentTime > 3) { lofiAudio.currentTime = 0; return; }   // ulang dari awal dulu
+      lofiSelect(lofiIdx - 1, true); return;
+    }
+    if (e.target.closest("#lofiNext")) { lofiSelect(lofiNextIndex(), true); return; }
+    if (e.target.closest("#lofiShuffle")) {
+      const m = lofiMusic(); m.shuffle = !m.shuffle; save(); lofiUpdateUI();
+      lofiStatus(m.shuffle ? "🔀 Mod rawak: hidup" : "🔀 Mod rawak: tutup");
+      return;
+    }
+    if (e.target.closest("#lofiRepeat")) {
+      const m = lofiMusic();
+      m.repeat = { all: "one", one: "off", off: "all" }[m.repeat] || "all";
+      save(); lofiUpdateUI();
+      lofiStatus({ all: "🔁 Ulang semua lagu", one: "🔂 Ulang lagu ini sahaja", off: "➡️ Tanpa ulang" }[m.repeat]);
+    }
   });
+
+  // Bar kedudukan lagu: seret untuk lompat
+  $("#lofiSeek").addEventListener("input", e => {
+    lofiSeeking = true;
+    const v = Number(e.target.value);
+    lofiSetRange(e.target, v / 10);
+    $("#lofiCur").textContent = lofiTime((lofiAudio.duration || 0) * v / 1000);
+  });
+  $("#lofiSeek").addEventListener("change", e => {
+    const d = lofiAudio.duration;
+    if (d && isFinite(d)) lofiAudio.currentTime = d * Number(e.target.value) / 1000;
+    lofiSeeking = false;
+    lofiUpdateTime();
+  });
+
   $("#lofiVol").addEventListener("input", e => lofiSetVolume(e.target.value));
   $("#lofiVol").addEventListener("change", save);
-  $("#lofiStopOnEnd").addEventListener("change", e => { state.music.stopOnEnd = e.target.checked; save(); });
+  $("#lofiStopOnEnd").addEventListener("change", e => { lofiMusic().stopOnEnd = e.target.checked; save(); });
 
   if ("mediaSession" in navigator) {   // kawalan dari skrin kunci / fon kepala
     try {
       navigator.mediaSession.setActionHandler("play", lofiPlay);
       navigator.mediaSession.setActionHandler("pause", () => lofiPause());
       navigator.mediaSession.setActionHandler("previoustrack", () => lofiSelect(lofiIdx - 1, true));
-      navigator.mediaSession.setActionHandler("nexttrack", () => lofiSelect(lofiIdx + 1, true));
+      navigator.mediaSession.setActionHandler("nexttrack", () => lofiSelect(lofiNextIndex(), true));
     } catch (e) { /* pelayar lama: abaikan */ }
   }
 
@@ -1366,6 +1500,7 @@
   lofiBuildList();
   lofiSetVolume(state.music.vol);
   $("#lofiStopOnEnd").checked = state.music.stopOnEnd !== false;
+  lofiUpdateTime();
   lofiUpdateUI();
 
   /* ---------------- TOAST ---------------- */
