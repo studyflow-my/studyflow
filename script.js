@@ -140,7 +140,8 @@
     awards:   { icon: "🏆", title: () => "Pencapaian",     sub: "Kumpul semua lencana!" },
     settings: { icon: "⚙️", title: () => "Tetapan",        sub: "Urus profil dan jadual kamu." }
   };
-   /* ---------------- PEMBANTU TARIKH ---------------- */
+
+  /* ---------------- PEMBANTU TARIKH ---------------- */
   const pad = n => String(n).padStart(2, "0");
   const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; // ikut waktu tempatan
   const parseKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -206,6 +207,7 @@
     perfect: 0,         // sesi fokus habis tanpa keluar tab (cabaran rahsia)
     earned: {},         // { idLencana: masa diperoleh } – kekal walaupun streak putus
     remind: { on: true, sound: true, lead: 0 },   // tetapan peringatan waktu belajar
+    music: { track: 0, vol: 60, stopOnEnd: true }, // pemain lo-fi: lagu terakhir, kelantangan, henti bila fokus tamat
     reminded: {}        // { idTugasan: true } – slot yang sudah diingatkan (elak berulang)
   });
 
@@ -328,8 +330,9 @@
       s.pct === 100 ? "Semua siap! Kamu juara! 🏆" :
       s.pct >= 50 ? "Hebat! Separuh dah siap! 💪" : "Teruskan usaha, sikit lagi! ✨";
     $$("[data-progress-msg]").forEach(el => { el.textContent = msg; });
-         }
-       /* ---------- Komponen baris tugasan ---------- */
+  }
+
+  /* ---------- Komponen baris tugasan ---------- */
   function taskRow(t, opts = {}) {
     const sj = subj(t.subject);
     const late = !t.done && diffDays(t.due, todayKey()) < 0;
@@ -440,7 +443,7 @@
     const scheduled = state.scheduled;
     $("#calMonthCard").hidden = scheduled;     // grid sebulan: hanya bila jadual BELUM dibuat
     $("#calTodayCard").hidden = !scheduled;    // hari & tarikh sahaja: bila jadual SUDAH dibuat
-    $("#calBuilderBtn").textContent = scheduled ? "✏️ Ubah Jadual" : "＋ Tambah Jadual";
+    $("#calBuilderBtn").textContent = scheduled ? "✏️ Ubah Jadual Pintar" : "🎯 Bina Jadual Pintar";
 
     const now = new Date();
     if (scheduled) {
@@ -462,16 +465,20 @@
     $("#dayList").innerHTML = items.map(t => {
       const sj = subj(t.subject);
       const time = t.time ? `${t.time}<br>${addHour(t.time)}` : "Bila-bila";
-      const sub = t.kind === "review" ? t.title.replace(sj.name + ": ", "") : t.title;
+      const sub = t.kind === "review" || t.kind === "session" ? t.title.replace(sj.name + ": ", "") : t.title;
       return `
         <li class="sched${t.done ? " is-done" : ""}" data-id="${t.id}" style="--c:${sj.c}">
           <span class="sched__time">${time}</span>
           <span class="sched__icon" aria-hidden="true">${sj.emoji}</span>
           <div class="sched__body"><b>${sj.name}</b><span>${esc(sub)}</span></div>
           <button type="button" class="task__check" data-toggle aria-pressed="${t.done}" aria-label="Tandakan selesai: ${esc(t.title)}">✓</button>
+          ${t.kind === "session" ? `<button type="button" class="task__del" data-del aria-label="Padam sesi ${esc(t.title)}">✕</button>` : ""}
         </li>`;
     }).join("");
     $("#dayEmpty").hidden = items.length > 0;
+    $("#calAddToggle").textContent = $("#calAddForm").hidden
+      ? `＋ Tambah Sesi (${isToday ? "Hari Ini" : fmtShort(sel)})` : "✕ Tutup Borang";
+    if (!$("#calAddForm").hidden) $("#calAddDate").value = selectedDay;
 
     const pct = Math.min(100, (s.activeDaysThisMonth / MONTH_GOAL_DAYS) * 100);
     $("#monthFill").style.width = pct + "%";
@@ -500,7 +507,7 @@
       const dots = [];
       if (active.has(k)) dots.push('<i class="dot dot--green"></i>');
       if (dayTasks.some(t => t.kind === "manual")) dots.push('<i class="dot dot--pink"></i>');
-      if (dayTasks.some(t => t.kind === "review")) dots.push('<i class="dot dot--blue"></i>');
+      if (dayTasks.some(t => t.kind === "review" || t.kind === "session")) dots.push('<i class="dot dot--blue"></i>');
       const cls = ["cal__day"];
       if (d.getMonth() !== m) cls.push("is-out");
       else if (d.getDay() === 0 || d.getDay() === 6) cls.push("is-weekend");
@@ -706,8 +713,9 @@
     $("#editNameBtn").textContent = "✏️";
     $("#editNameBtn").setAttribute("aria-label", "Ubah nama");
     render();
-}
-   /* ---------------- PEMBINA JADUAL ---------------- */
+  }
+
+  /* ---------------- PEMBINA JADUAL ---------------- */
   let draft = null;
 
   function renderBuilder() {
@@ -859,8 +867,9 @@
     $("#popBox").classList.remove("is-anim"); void $("#popBox").offsetWidth; $("#popBox").classList.add("is-anim");
     document.body.classList.add("modal-open");
     $("#popOk").focus();
-}
-   /* ---------------- MOD FOKUS (PEMASA) ---------------- */
+  }
+
+  /* ---------------- MOD FOKUS (PEMASA) ---------------- */
   const RING_C = 2 * Math.PI * 84;
   const timer = { mode: "focus", total: 1500, left: 1500, running: false, endAt: 0, id: null, last: 0, carry: 0, distract: 0, startDistract: 0, lastSave: 0 };
 
@@ -938,6 +947,7 @@
       }
       save();
       toast("Tahniah! Sesi fokus selesai 🎉 Masa untuk rehat.");
+      if (state.music.stopOnEnd && !lofiAudio.paused) lofiPause("⏹ Muzik dihentikan sebab sesi Fokus tamat.");
     } else {
       toast("Rehat tamat. Jom sambung fokus! 💪");
     }
@@ -1063,8 +1073,9 @@
       osc.start(t0 + at);
       osc.stop(t0 + at + 1);
     });
- }
-     function startFocusFromReminder() {
+  }
+
+  function startFocusFromReminder() {
     hideReminder();
     go("home");
     const preset = $('.focus__presets .pill[data-minutes="25"]');
@@ -1190,6 +1201,173 @@
     if (view === "settings") renderRemindSettings();
   }
 
+
+  /* ======================================================
+     PEMAIN MUZIK LO-FI (dalam Mod Fokus)
+     ------------------------------------------------------
+     UBAH SENARAI LAGU DI SINI. Setiap lagu = { title, mood, src }.
+     - src boleh fail tempatan dalam repo (contoh "audio/lofi-01.mp3")
+       atau pautan penuh https://… ke fail audio (mp3/ogg/m4a) yang
+       anda ada hak/lesen untuk gunakan.
+     - Tambah atau buang baris sesuka hati; nombor 1–20 dikira sendiri.
+     Trek asal di bawah dijana khas untuk StudyFlow (bebas hak cipta).
+     ====================================================== */
+  const LOFI_TRACKS = [
+    { title: "Pagi Yang Tenang",      mood: "Piano Tenang",      src: "audio/lofi-01.mp3" },
+    { title: "Hujan Di Jendela",      mood: "Hujan Lembut",      src: "audio/lofi-02.mp3" },
+    { title: "Beat Ulang Kaji",       mood: "Study Beats",       src: "audio/lofi-03.mp3" },
+    { title: "Lampu Meja",            mood: "Malam Fokus",       src: "audio/lofi-04.mp3" },
+    { title: "Kopi & Nota",           mood: "Kafe Santai",       src: "audio/lofi-05.mp3" },
+    { title: "Ombak Petang",          mood: "Pantai Damai",      src: "audio/lofi-06.mp3" },
+    { title: "Perpustakaan Senyap",   mood: "Senyap & Fokus",    src: "audio/lofi-07.mp3" },
+    { title: "Senja Jingga",          mood: "Santai Petang",     src: "audio/lofi-08.mp3" },
+    { title: "Bintang Atas Bumbung",  mood: "Malam Berbintang",  src: "audio/lofi-09.mp3" },
+    { title: "Gitar Bawah Pokok",     mood: "Gitar Akustik",     src: "audio/lofi-10.mp3" },
+    { title: "Angin Sepoi-Sepoi",     mood: "Lembut & Ringan",   src: "audio/lofi-11.mp3" },
+    { title: "Fokus Mendalam",        mood: "Deep Focus",        src: "audio/lofi-12.mp3" },
+    { title: "Bas Pulang Sekolah",    mood: "Study Beats",       src: "audio/lofi-13.mp3" },
+    { title: "Kucing Tidur",          mood: "Comel & Tenang",    src: "audio/lofi-14.mp3" },
+    { title: "Hutan Lepas Hujan",     mood: "Hujan Lembut",      src: "audio/lofi-15.mp3" },
+    { title: "Mimpi Kapas",           mood: "Ambien Lembut",     src: "audio/lofi-16.mp3" },
+    { title: "Tengah Malam Kota",     mood: "Jazz Malam",        src: "audio/lofi-17.mp3" },
+    { title: "Cuti Hujung Minggu",    mood: "Ceria Santai",      src: "audio/lofi-18.mp3" },
+    { title: "Langit Biru",           mood: "Piano Tenang",      src: "audio/lofi-19.mp3" },
+    { title: "Esok Pasti Boleh",      mood: "Semangat",          src: "audio/lofi-20.mp3" }
+  ];
+
+  const lofiAudio = new Audio();
+  lofiAudio.preload = "none";           // muat hanya bila lagu dipilih (jimat data)
+  const lofiFailed = new Set();
+  let lofiIdx = Math.min(Number(state.music?.track) || 0, LOFI_TRACKS.length - 1);
+  let lofiWanted = false;               // pengguna mahu lagu sedang dimainkan
+
+  function lofiStatus(msg, kind = "") {
+    const el = $("#lofiStatus");
+    el.textContent = msg;
+    el.className = "lofi__status" + (kind ? " is-" + kind : "");
+  }
+
+  function lofiBuildList() {
+    $("#lofiList").innerHTML = LOFI_TRACKS.map((t, i) => `
+      <li><button type="button" class="lofi__item" data-track="${i}">
+        <span class="lofi__num">${i + 1}</span>
+        <span class="lofi__name">${esc(t.title)}</span>
+        <span class="lofi__eq" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="lofi__tag">${esc(t.mood)}</span>
+      </button></li>`).join("");
+  }
+
+  function lofiUpdateUI() {
+    const t = LOFI_TRACKS[lofiIdx];
+    $("#lofiTitle").textContent = `${lofiIdx + 1}. ${t.title}`;
+    $("#lofiMood").textContent = t.mood;
+    const playing = lofiWanted && !lofiAudio.paused && !lofiAudio.ended && !lofiFailed.has(lofiIdx);
+    $("#lofi").classList.toggle("is-playing", playing);
+    $("#lofiPlay").textContent = playing ? "⏸" : "▶";
+    $("#lofiPlay").setAttribute("aria-label", playing ? "Jeda" : "Main");
+    $$("#lofiList .lofi__item").forEach((b, i) => {
+      b.classList.toggle("is-active", i === lofiIdx);
+      b.classList.toggle("is-error", lofiFailed.has(i));
+      b.setAttribute("aria-pressed", String(i === lofiIdx));
+      b.setAttribute("aria-label", `${i + 1}. ${LOFI_TRACKS[i].title}, ${LOFI_TRACKS[i].mood}${i === lofiIdx && playing ? ", sedang dimainkan" : ""}`);
+    });
+    if ("mediaSession" in navigator && window.MediaMetadata) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: "StudyFlow Lo-Fi", album: t.mood });
+    }
+  }
+
+  function lofiSelect(i, autoplay = true) {
+    lofiIdx = (i + LOFI_TRACKS.length) % LOFI_TRACKS.length;
+    state.music.track = lofiIdx; save();
+    lofiAudio.src = LOFI_TRACKS[lofiIdx].src;
+    lofiUpdateUI();
+    const item = $(`#lofiList [data-track="${lofiIdx}"]`);
+    if (item) item.scrollIntoView({ block: "nearest" });
+    if (autoplay) lofiPlay(); else lofiStatus("Tekan ▶ untuk main.");
+  }
+
+  function lofiPlay() {
+    if (!lofiAudio.src) lofiAudio.src = LOFI_TRACKS[lofiIdx].src;
+    lofiWanted = true;
+    lofiStatus("⏳ Memuatkan lagu…");
+    const p = lofiAudio.play();
+    if (p && p.catch) p.catch(err => {
+      if (err && err.name === "NotAllowedError") { lofiWanted = false; lofiStatus("Tekan ▶ untuk mula mendengar."); }
+      else if (err && err.name === "AbortError") { /* lagu ditukar sebelum sempat main */ }
+      else lofiOnError();
+      lofiUpdateUI();
+    });
+  }
+
+  function lofiPause(msg) {
+    lofiWanted = false;
+    lofiAudio.pause();
+    lofiStatus(msg || "⏸ Dijeda.");
+    lofiUpdateUI();
+  }
+
+  function lofiOnError() {
+    if (!lofiAudio.src) return;
+    lofiWanted = false;
+    lofiFailed.add(lofiIdx);
+    lofiAudio.removeAttribute("src"); lofiAudio.load();   // hentikan sepenuhnya
+    const t = LOFI_TRACKS[lofiIdx];
+    if (!navigator.onLine) lofiStatus("📡 Tiada sambungan internet. Muzik perlukan internet; cuba lagi bila sudah online.", "error");
+    else lofiStatus(`😿 Maaf, “${t.title}” gagal dimuatkan. Semak pautan fail, atau pilih lagu lain.`, "error");
+    lofiUpdateUI();
+  }
+
+  lofiAudio.addEventListener("playing", () => {
+    lofiFailed.delete(lofiIdx);
+    lofiWanted = true;
+    lofiStatus(`🎶 Sedang dimainkan: ${LOFI_TRACKS[lofiIdx].title}`, "ok");
+    lofiUpdateUI();
+  });
+  lofiAudio.addEventListener("pause", () => { if (!lofiAudio.ended) lofiWanted = false; lofiUpdateUI(); });
+  lofiAudio.addEventListener("waiting", () => { if (lofiWanted) lofiStatus("⏳ Memuatkan lagu…"); });
+  lofiAudio.addEventListener("error", lofiOnError);
+  lofiAudio.addEventListener("ended", () => lofiSelect(lofiIdx + 1, true));   // terus ke lagu seterusnya
+  lofiAudio.addEventListener("timeupdate", () => {
+    const d = lofiAudio.duration;
+    $("#lofiFill").style.width = d ? (lofiAudio.currentTime / d * 100) + "%" : "0%";
+  });
+  window.addEventListener("offline", () => { if (lofiWanted) lofiStatus("📡 Sambungan internet terputus. Muzik mungkin berhenti.", "error"); });
+  window.addEventListener("online", () => { if (lofiFailed.has(lofiIdx)) lofiStatus("✅ Sambungan kembali. Tekan ▶ untuk cuba lagi.", "ok"); });
+
+  function lofiSetVolume(v) {
+    const vol = Math.max(0, Math.min(100, Number(v)));
+    lofiAudio.volume = vol / 100;
+    $("#lofiVol").value = vol;
+    $("#lofiVolIcon").textContent = vol === 0 ? "🔇" : vol < 50 ? "🔉" : "🔊";
+    state.music.vol = vol;
+  }
+
+  $("#lofi").addEventListener("click", e => {
+    const item = e.target.closest("[data-track]");
+    if (item) { lofiSelect(Number(item.dataset.track), true); return; }
+    if (e.target.closest("#lofiPlay")) { (lofiWanted && !lofiAudio.paused) ? lofiPause() : lofiPlay(); return; }
+    if (e.target.closest("#lofiPrev")) { lofiSelect(lofiIdx - 1, true); return; }
+    if (e.target.closest("#lofiNext")) { lofiSelect(lofiIdx + 1, true); return; }
+  });
+  $("#lofiVol").addEventListener("input", e => lofiSetVolume(e.target.value));
+  $("#lofiVol").addEventListener("change", save);
+  $("#lofiStopOnEnd").addEventListener("change", e => { state.music.stopOnEnd = e.target.checked; save(); });
+
+  if ("mediaSession" in navigator) {   // kawalan dari skrin kunci / fon kepala
+    try {
+      navigator.mediaSession.setActionHandler("play", lofiPlay);
+      navigator.mediaSession.setActionHandler("pause", () => lofiPause());
+      navigator.mediaSession.setActionHandler("previoustrack", () => lofiSelect(lofiIdx - 1, true));
+      navigator.mediaSession.setActionHandler("nexttrack", () => lofiSelect(lofiIdx + 1, true));
+    } catch (e) { /* pelayar lama: abaikan */ }
+  }
+
+  // Mula: bina senarai & pulihkan tetapan terakhir (tanpa main automatik)
+  lofiBuildList();
+  lofiSetVolume(state.music.vol);
+  $("#lofiStopOnEnd").checked = state.music.stopOnEnd !== false;
+  lofiUpdateUI();
+
   /* ---------------- TOAST ---------------- */
   let toastId = null;
   function toast(msg) {
@@ -1259,6 +1437,7 @@
     // kalendar
     const day = t.closest("[data-day]");
     if (day) { selectedDay = day.dataset.day; renderCalendar(summary()); return; }
+    if (t.closest("#calAddToggle")) { toggleCalForm(); return; }
     if (t.closest("#calPrev")) { calOffset--; drawMonth(); return; }
     if (t.closest("#calNext")) { calOffset++; drawMonth(); return; }
 
@@ -1294,7 +1473,8 @@
       }
     }
   });
-   document.addEventListener("change", e => {
+
+  document.addEventListener("change", e => {
     if (e.target.id === "remindOn") { state.remind.on = e.target.checked; save(); toast(state.remind.on ? "Peringatan dihidupkan 🔔" : "Peringatan dimatikan"); if (state.remind.on) checkReminders(); }
     if (e.target.id === "remindSoundOn") { state.remind.sound = e.target.checked; save(); if (state.remind.sound) chime(); }
     if (e.target.id === "remindLead") { state.remind.lead = Number(e.target.value); save(); checkReminders(); }
@@ -1322,6 +1502,46 @@
     $("#taskInput").value = "";
     toast("Tugasan ditambah! 📝");
     render();
+  });
+
+  /* ---------------- TAMBAH SESI DARI KALENDAR ---------------- */
+  function nextHalfHour() {
+    const d = new Date(); d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0);
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  function toggleCalForm(force) {
+    const form = $("#calAddForm");
+    form.hidden = force === undefined ? !form.hidden : !force;
+    $("#calAddToggle").setAttribute("aria-expanded", String(!form.hidden));
+    if (!form.hidden) {
+      fillSubjectSelect($("#calAddSubject"), state.subjects[0] || "mat");
+      $("#calAddDate").value = selectedDay || todayKey();
+      $("#calAddTime").value = state.time && selectedDay !== todayKey() ? state.time : nextHalfHour();
+      $("#calAddTitle").value = "";
+      $("#calAddTitle").focus();
+    }
+    renderCalendar(summary());
+  }
+
+  $("#calAddForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const subject = $("#calAddSubject").value;
+    const due = $("#calAddDate").value;
+    const time = $("#calAddTime").value;
+    if (!due || !time) return;
+    const sj = subj(subject);
+    const what = $("#calAddTitle").value.trim() || "Sesi ulang kaji";
+    state.tasks.push({ id: uid(), title: `${sj.name}: ${what}`, subject, due, time, kind: "session", done: false, doneOn: null });
+    save();
+    const d = parseKey(due);
+    const past = due < todayKey() || (due === todayKey() && minutesOf(time) < nowMinutes());
+    toast(past
+      ? `Sesi ${sj.name} disimpan, tapi waktunya dah lepas, jadi tiada peringatan.`
+      : `📅 Sesi ${sj.name} ditambah: ${fmtShort(d)}, ${time}`);
+    if (!state.scheduled) { selectedDay = due; calOffset = (d.getFullYear() - new Date().getFullYear()) * 12 + d.getMonth() - new Date().getMonth(); }
+    toggleCalForm(false);
+    render();
+    checkReminders();
   });
 
   $("#settingsForm").addEventListener("submit", e => {

@@ -6,7 +6,7 @@
    - Data pelajar (tugasan, lencana) TIDAK di sini; ia kekal dalam localStorage.
    Tukar VERSION setiap kali senarai fail di bawah berubah.
    ====================================================== */
-const VERSION = "studyflow-v1";
+const VERSION = "studyflow-v3";
 const APP_CACHE = `${VERSION}-app`;
 const FONT_CACHE = `${VERSION}-fonts`;
 
@@ -52,6 +52,10 @@ self.addEventListener("fetch", event => {
 
   // Hanya fail dari laman sendiri; abaikan yang lain (contoh: blob: untuk eksport .ics)
   if (url.origin !== self.location.origin) return;
+
+  // Audio lo-fi: biar pelayar urus terus (dimuat sedikit demi sedikit dengan "Range",
+  // yang tidak boleh disimpan dalam cache). Muzik memerlukan sambungan internet.
+  if (req.headers.has("range") || url.pathname.includes("/audio/")) return;
 
   event.respondWith(networkFirst(req));
 });

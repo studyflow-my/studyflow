@@ -20,8 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap">
 
-  <link rel="stylesheet" href="style.css"> 
-  
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -282,12 +281,43 @@
             </div>
             <p class="focus__tip" id="motivation">💡 Simpan telefon dan fokus. Kamu boleh!</p>
             <p class="focus__meta">Keluar dari tab semasa fokus: <b id="distractCount">0</b> kali</p>
-        
-                  </section>
-        </div>
-        <div class="grid-3">
 
-        
+            <!-- ===== PEMAIN MUZIK LO-FI ===== -->
+            <div class="lofi" id="lofi" aria-label="Pemain muzik lo-fi">
+              <div class="lofi__head">
+                <span class="lofi__disc" id="lofiDisc" aria-hidden="true">🎧</span>
+                <div class="lofi__now">
+                  <small>Muzik Lo-Fi · Sedang dipilih</small>
+                  <b id="lofiTitle">1. Pagi Yang Tenang</b>
+                  <span class="lofi__mood" id="lofiMood">Piano Tenang</span>
+                </div>
+              </div>
+
+              <div class="lofi__controls">
+                <button type="button" class="lofi__btn" id="lofiPrev" aria-label="Lagu sebelum">⏮</button>
+                <button type="button" class="lofi__btn lofi__btn--play" id="lofiPlay" aria-label="Main">▶</button>
+                <button type="button" class="lofi__btn" id="lofiNext" aria-label="Lagu seterusnya">⏭</button>
+                <label class="lofi__vol">
+                  <span aria-hidden="true" id="lofiVolIcon">🔉</span>
+                  <span class="sr-only">Kelantangan</span>
+                  <input type="range" id="lofiVol" min="0" max="100" value="60">
+                </label>
+              </div>
+
+              <div class="lofi__bar" aria-hidden="true"><div class="lofi__fill" id="lofiFill"></div></div>
+              <p class="lofi__status" id="lofiStatus" role="status" aria-live="polite">Pilih lagu untuk mula mendengar.</p>
+
+              <ol class="lofi__list" id="lofiList" aria-label="Senarai 20 lagu lo-fi"></ol>
+
+              <label class="lofi__opt">
+                <input type="checkbox" id="lofiStopOnEnd" checked>
+                <span>Hentikan muzik bila pemasa Fokus tamat</span>
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <div class="grid-3">
           <section class="card">
             <div class="card__head"><span class="icon-tile" style="--c:#3d7bff;--cd:#2556c9">📅</span><h2>Hari Ini</h2></div>
             <p class="today-date" data-today-long></p>
@@ -392,7 +422,31 @@
               </div>
               <ul class="sched-list" id="dayList"></ul>
               <p class="empty-note" id="dayEmpty" hidden>Tiada jadual pada hari ini. 😺</p>
-              <button type="button" class="btn btn--blue btn--block" data-action="open-builder" id="calBuilderBtn">＋ Tambah Jadual</button>
+
+              <!-- Tambah sesi belajar terus pada tarikh & masa tertentu -->
+              <button type="button" class="btn btn--blue btn--block" id="calAddToggle" aria-expanded="false" aria-controls="calAddForm">＋ Tambah Sesi pada Kalendar</button>
+              <form id="calAddForm" class="cal-form" hidden>
+                <label class="cal-form__full">
+                  <span class="field-label">Apa yang nak dibuat?</span>
+                  <input id="calAddTitle" class="input" type="text" maxlength="60" placeholder="Contoh: Ulang kaji Bab 3 (pilihan)">
+                </label>
+                <label class="cal-form__full">
+                  <span class="field-label">Subjek</span>
+                  <select id="calAddSubject" class="select"></select>
+                </label>
+                <label>
+                  <span class="field-label">Tarikh</span>
+                  <input id="calAddDate" class="input" type="date" required>
+                </label>
+                <label>
+                  <span class="field-label">Masa mula</span>
+                  <input id="calAddTime" class="input" type="time" step="60" required>
+                </label>
+                <p class="cal-form__hint cal-form__full">Sesi 1 jam · akan diberi peringatan dan boleh dieksport ke kalendar telefon.</p>
+                <button type="submit" class="btn btn--green cal-form__full">✔ Simpan ke Kalendar</button>
+              </form>
+
+              <button type="button" class="btn btn--ghost btn--block cal-builder-btn" data-action="open-builder" id="calBuilderBtn">＋ Tambah Jadual</button>
               <button type="button" class="btn btn--green btn--block ics-btn" data-action="export-ics">📅 Tambah ke Kalendar Telefon</button>
               <button type="button" class="btn btn--ghost btn--block test-remind-btn" data-action="test-remind">🔔 Uji Peringatan</button>
             </section>
@@ -651,11 +705,8 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script>
-window.onerror=function(m,s,l){document.body.insertAdjacentHTML('afterbegin','<pre style="position:fixed;z-index:99999;top:0;left:0;right:0;margin:0;padding:12px;background:#fff;color:#c00;font:12px monospace;white-space:pre-wrap">RALAT: '+m+' ('+String(s).split("/").pop()+':'+l+')</pre>');};
-</script>
-<script src="script.js"></script>  
-  
+
+<script src="script.js"></script>
 <script>
   // Daftar service worker (hanya di laman HTTPS / localhost; diabaikan di CodePen & file://)
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
@@ -664,6 +715,7 @@ window.onerror=function(m,s,l){document.body.insertAdjacentHTML('afterbegin','<p
     });
   }
 </script>
-  <script data-goatcounter="https://studyflow-my.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<!-- Kiraan pelawat tanpa nama (GoatCounter: tanpa cookie, tiada data peribadi) -->
+<script data-goatcounter="https://studyflow-my.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
