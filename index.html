@@ -204,77 +204,105 @@
         <div class="card builder-head">
           <span class="icon-tile icon-tile--lg" style="--c:#ff5a6a;--cd:#d63848">🎯</span>
           <div>
-            <h2 class="builder-head__title">Jadual Pintar Spaced Repetition</h2>
-            <p class="muted">Ulang kaji secara pintar, ingat lebih lama!</p>
+            <h2 class="builder-head__title">Jadual Pintar</h2>
+            <p class="muted">Isi 4 perkara, StudyFlow susun jadual untuk kamu. Tiada pertindihan!</p>
           </div>
           <svg class="builder-head__cat" aria-hidden="true"><use href="#cat-cap"/></svg>
         </div>
 
         <div class="grid-2">
-          <section class="card">
-            <div class="card__head"><span class="icon-tile" style="--c:#3d7bff;--cd:#2556c9">📖</span><div class="card__titles"><h2>Subjek Anda</h2><p class="muted" id="builderLevel">Subjek Tingkatan 2</p></div></div>
-            <ul class="subject-list" id="subjectList"></ul>
-            <div class="subject-tray" id="subjectTray" hidden></div>
-            <button type="button" class="btn btn--ghost btn--block" id="addSubjectBtn">+ Tambah Subjek</button>
-          </section>
-
           <div class="stack">
+            <!-- 1. Subjek -->
             <section class="card">
-              <div class="card__head"><span class="icon-tile" style="--c:#ff9f2e;--cd:#d97a0b">⏰</span><h2>Masa &amp; Hari</h2></div>
+              <div class="card__head"><span class="icon-tile" style="--c:#3d7bff;--cd:#2556c9">📖</span><div class="card__titles"><h2>1. Subjek</h2><p class="muted" id="builderLevel">Subjek Tingkatan 2</p></div></div>
+              <div class="subj-chips" id="subjectChips" role="group" aria-label="Pilih subjek"></div>
+            </section>
+
+            <!-- 2. Hari -->
+            <section class="card">
+              <div class="card__head"><span class="icon-tile" style="--c:#58c84a;--cd:#3c9a31">🗓️</span><div class="card__titles"><h2>2. Hari Belajar</h2><p class="muted">Hari yang tidak dipilih dibiarkan kosong.</p></div></div>
+              <div class="day-chips day-chips--big" id="dayChips" role="group" aria-label="Hari belajar"></div>
+              <div class="plan-presets" role="group" aria-label="Pilihan pantas">
+                <button type="button" class="soft-chip soft-chip--btn" data-plan-preset="weekday">Isnin–Jumaat</button>
+                <button type="button" class="soft-chip soft-chip--btn" data-plan-preset="weekend">Hujung Minggu</button>
+                <button type="button" class="soft-chip soft-chip--btn" data-plan-preset="all">Setiap Hari</button>
+              </div>
+            </section>
+
+            <!-- 3 & 4. Jam + tempoh -->
+            <section class="card">
+              <div class="card__head"><span class="icon-tile" style="--c:#ff9f2e;--cd:#d97a0b">⏰</span><div class="card__titles"><h2>3. Jam &amp; 4. Tempoh Belajar</h2><p class="muted">Maksimum 2 jam belajar sehari, tidak boleh bertindih.</p></div></div>
               <div class="field-row">
-                <label class="field-label" for="timeSelect">Waktu Ulang Kaji</label>
-                <select id="timeSelect" class="select"></select>
+                <label class="field-label" for="planStart1">Jam Belajar 1</label>
+                <div class="jam-field"><input type="time" class="input plan-start" id="planStart1" step="300" value="16:00"><span class="jam-end" id="planEnd1"></span></div>
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="planStart2">Jam Belajar 2</label>
+                <div class="jam-field">
+                  <input type="time" class="input plan-start" id="planStart2" step="300" value="20:00">
+                  <span class="jam-end" id="planEnd2"></span>
+                  <label class="jam-toggle"><input type="checkbox" class="switch" id="planUse2" checked><span class="sr-only">Guna Jam Belajar 2</span></label>
+                </div>
               </div>
               <div class="field-row field-row--top">
-                <span class="field-label" id="daysLabel">Hari Ulang Kaji</span>
-                <div class="day-chips" id="dayChips" role="group" aria-labelledby="daysLabel"></div>
+                <span class="field-label" id="durLabel">Berapa lama setiap sesi</span>
+                <div class="dur-chips" id="durChips" role="group" aria-labelledby="durLabel"></div>
               </div>
             </section>
-
-            <section class="card card--gold">
-              <div class="gold-tab">✨ Jadual Ulangan Automatik</div>
-              <ol class="repeat-list" id="repeatList"></ol>
-              <p class="hint" id="saveHint" hidden>Pilih sekurang-kurangnya satu hari dan satu subjek.</p>
-            </section>
           </div>
+
+          <!-- Hasil jana automatik -->
+          <section class="card card--gold plan-result">
+            <div class="gold-tab">✨ Jadual Dijana StudyFlow</div>
+            <div class="plan-stats" id="planStats"></div>
+            <p class="hint" id="saveHint" hidden></p>
+            <div class="week week--preview" id="planPreview"></div>
+          </section>
         </div>
 
         <div class="builder-foot">
           <div class="card tip">
             <span class="tip__icon">💡</span>
-            <div><b>Tips StudyFlow</b><p class="muted">Ulang kaji pada selang masa yang sesuai untuk ingatan jangka panjang!</p></div>
+            <div><b>Tips StudyFlow</b><p class="muted">Maksimum 2 sesi sehari. Subjek digilir supaya setiap subjek dapat giliran yang adil setiap minggu.</p></div>
           </div>
-          <button type="button" class="btn btn--green btn--cta" id="saveBtn">✔ Simpan Tetapan</button>
+          <button type="button" class="btn btn--green btn--cta" id="saveBtn">✔ Simpan Jadual</button>
         </div>
       </section>
 
       <!-- ============ SKRIN: UTAMA ============ -->
       <section class="view" data-panel="home" hidden>
         <div class="metrics">
-          <article class="metric" style="--c:#3d7bff;--cs:#e8f0ff;--cd:#c4d6ff"><span class="metric__icon">📋</span><div class="metric__text"><span>Tugasan Aktif</span><b data-stat="active">0</b></div></article>
-          <article class="metric" style="--c:#3c9a31;--cs:#e6f8e1;--cd:#bfe8b4"><span class="metric__icon">✅</span><div class="metric__text"><span>Sudah Selesai</span><b data-stat="done">0</b></div></article>
-          <article class="metric" style="--c:#d97a0b;--cs:#fff1de;--cd:#ffd9a8"><span class="metric__icon">🔥</span><div class="metric__text"><span>Hari Streak</span><b data-stat="streak">0</b></div></article>
+          <article class="metric" style="--c:#3d7bff;--cs:#e8f0ff;--cd:#c4d6ff"><span class="metric__icon">🗓️</span><div class="metric__text"><span>Jadual Hari Ini</span><b id="homeSlotCount">0 slot</b><small class="metric__ok" id="homeSlotNote">✓ Tiada pertindihan</small></div></article>
+          <article class="metric" style="--c:#d97a0b;--cs:#fff1de;--cd:#ffd9a8"><span class="metric__icon">📋</span><div class="metric__text"><span>Tugasan Aktif</span><b data-stat="active">0</b></div></article>
+          <button type="button" class="metric metric--btn" data-nav="awards" style="--c:#b07a00;--cs:#fff6d6;--cd:#ffe08a"><span class="metric__icon">🏆</span><span class="metric__text"><span>Pencapaian</span><b><span id="homeBadgeCount">0</span> lencana</b></span></button>
         </div>
 
-        <!-- ===== MOD FOKUS (pemasa + pemain lo-fi + senarai lagu) ===== -->
-        <section class="card focus fx" aria-labelledby="focusTitle">
-          <div class="fx-head">
-            <span class="icon-tile icon-tile--lg" style="--c:#ff5a6a;--cd:#d63848">🎯</span>
-            <div class="fx-head__text">
-              <h2 id="focusTitle">Mod Fokus</h2>
-              <p class="muted">Fokus sekarang, kejayaan kemudian!</p>
+        <div class="home-grid">
+          <!-- ===== JADUAL HARIAN (2 slot sehari) ===== -->
+          <section class="card week-card" aria-labelledby="weekTitle">
+            <div class="card__head week-card__head">
+              <span class="icon-tile" style="--c:#3d7bff;--cd:#2556c9">🗓️</span>
+              <div class="card__titles"><h2 id="weekTitle">Jadual Harian</h2><p class="muted">Rancang masa belajar mingguan kamu.</p></div>
+              <button type="button" class="btn btn--green btn--sm" data-action="open-builder">＋ Tetapkan Jadual</button>
             </div>
-            <div class="fx-banner">
-              <b>🎧 20 Lagu Lo-Fi</b>
-              <span>Muzik tenang untuk fokus dan belajar lebih efektif.</span>
-            </div>
-            <svg class="fx-cat" viewBox="0 0 200 175" aria-hidden="true"><use href="#cat-phones"/></svg>
-          </div>
+            <p class="week-info">ℹ️ Maks. 2 slot sehari · tiada masa bertindih · hari lain boleh kosong</p>
+            <div class="week" id="weekTable"></div>
+          </section>
 
-          <div class="fx-grid">
-            <!-- Lajur 1: Pemasa -->
-            <div class="fx-col fx-timer">
-              <div class="ring" id="ring">
+          <!-- ===== MOD FOKUS (padat) ===== -->
+          <section class="card focus fx" aria-labelledby="focusTitle">
+            <div class="fx-head">
+              <span class="icon-tile icon-tile--lg" style="--c:#ff5a6a;--cd:#d63848">🎯</span>
+              <div class="fx-head__text">
+                <h2 id="focusTitle">Mod Fokus</h2>
+                <p class="muted">Fokus belajar, lebih tenang dan produktif.</p>
+              </div>
+              <svg class="fx-cat" viewBox="0 0 200 175" aria-hidden="true"><use href="#cat-phones"/></svg>
+            </div>
+
+            <div class="fx-grid">
+              <div class="fx-col fx-timer">
+                <div class="ring" id="ring">
                 <svg viewBox="0 0 200 200" aria-hidden="true">
                   <circle class="ring__track" cx="100" cy="100" r="84" fill="none" stroke="#e3ebff" stroke-width="16"/>
                   <circle class="ring__bar" id="ringBar" cx="100" cy="100" r="84" fill="none" stroke="#3d7bff" stroke-width="16" stroke-linecap="round" transform="rotate(-90 100 100)"/>
@@ -293,32 +321,26 @@
               </div>
 
               <div class="focus__actions">
-                <button type="button" class="btn btn--green" id="startBtn">▶ Mula</button>
-                <button type="button" class="btn btn--lav" id="resetBtn">↻ Set Semula</button>
+                  <button type="button" class="btn btn--green" id="startBtn">▶ Mula</button>
+                  <button type="button" class="btn btn--lav btn--icon" id="resetBtn" aria-label="Set semula pemasa" title="Set Semula">↻</button>
+                </div>
+                <p class="focus__tip" id="motivation">💡 Simpan telefon dan fokus. Kamu boleh!</p>
               </div>
-              <p class="focus__tip" id="motivation">💡 Simpan telefon dan fokus. Kamu boleh!</p>
 
-              <!-- ===== PENGAWAL FOKUS: Mod Rujukan (Strict Mode ada di Tetapan) ===== -->
-              <div class="guard" id="guard">
-                <button type="button" class="guard__ref" id="refBtn" aria-pressed="false" disabled>
-                  <span class="guard__refIcon" id="refIcon" aria-hidden="true">📖</span>
-                  <span class="guard__refLabel" id="refLabel">Mod Rujukan</span>
-                  <span class="guard__quota"><span class="sr-only">Baki rujukan:</span><b id="refQuota">2/2</b></span>
+              <div class="fx-col lofi" id="lofi" role="group" aria-label="Pemain muzik lo-fi">
+                <button type="button" class="lofi__head" id="lofiListToggle" aria-expanded="false" aria-controls="lofiSide">
+                  <span class="lofi__note" aria-hidden="true">🎵</span><b>20 Lagu Lo&#8209;Fi</b><span class="lofi__chev" aria-hidden="true">⌄</span>
                 </button>
-
-                <button type="button" class="guard__chip" id="strictChip" data-nav="settings" hidden title="Ubah di Tetapan">🔒 Strict Mode aktif <span aria-hidden="true">›</span></button>
-
-                <p class="guard__status" id="guardStatus" role="status" aria-live="polite">🛡️ Pengawal fokus aktif bila kamu tekan Mula.</p>
-                <p class="guard__note" id="guardNote" role="alert" hidden></p>
-                <p class="guard__meta">Keluar tab sesi ini: <b id="distractCount">0</b> kali <span class="guard__penalty" id="guardPenalty" hidden></span></p>
-              </div>
-            </div>
-
-            <!-- #lofi membalut lajur 2 & 3 (display: contents dalam CSS) -->
-            <div class="lofi" id="lofi">
-              <!-- Lajur 2: Pemain muzik -->
-              <div class="fx-col lofi__player" aria-label="Pemain muzik lo-fi" role="group">
-                <div class="lofi__art" aria-hidden="true">
+                <div class="lofi__side" id="lofiSide" hidden>
+                  <ol class="lofi__list" id="lofiList" aria-label="Senarai lagu lo-fi"></ol>
+                  <label class="lofi__opt">
+                  <input type="checkbox" id="lofiStopOnEnd" checked>
+                  <span>Hentikan muzik bila pemasa Fokus tamat</span>
+                </label>
+                  <span class="sr-only" id="lofiCount">1 – 20</span>
+                </div>
+                <div class="lofi__player">
+                  <div class="lofi__art" aria-hidden="true">
                   <svg viewBox="0 0 360 270" preserveAspectRatio="xMidYMid slice">
                     <defs>
                       <linearGradient id="lfWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3f86"/><stop offset="1" stop-color="#1c2a5c"/></linearGradient>
@@ -457,57 +479,28 @@
                 </label>
 
                 <p class="lofi__status" id="lofiStatus" role="status" aria-live="polite">Pilih lagu untuk mula mendengar.</p>
-
-                <label class="lofi__opt">
-                  <input type="checkbox" id="lofiStopOnEnd" checked>
-                  <span>Hentikan muzik bila pemasa Fokus tamat</span>
-                </label>
-              </div>
-
-              <!-- Lajur 3: Senarai lagu -->
-              <div class="fx-col lofi__side">
-                <div class="lofi__sidehead">
-                  <span class="lofi__note" aria-hidden="true">🎵</span>
-                  <h3>Senarai 20 Lagu Lo&#8209;Fi</h3>
-                  <span class="lofi__count" id="lofiCount">1 – 20</span>
                 </div>
-                <ol class="lofi__list" id="lofiList" aria-label="Senarai lagu lo-fi"></ol>
               </div>
             </div>
-          </div>
-        </section>
 
-        <div class="grid-3">
-          <section class="card">
-            <div class="card__head"><span class="icon-tile" style="--c:#3d7bff;--cd:#2556c9">📅</span><h2>Hari Ini</h2></div>
-            <p class="today-date" data-today-long></p>
-            <ul class="mini-list" id="homeTodayList"></ul>
-          </section>
-
-          <section class="card">
-            <div class="card__head"><span class="icon-tile" style="--c:#58c84a;--cd:#3c9a31">📊</span><h2>Kemajuan Anda</h2></div>
-            <div class="progress">
-              <div class="donut">
-                <svg viewBox="0 0 100 100" aria-hidden="true">
-                  <circle class="donut__track" cx="50" cy="50" r="40" fill="none" stroke="#e3f7dc" stroke-width="12"/>
-                  <circle class="donut__bar" data-donut cx="50" cy="50" r="40" fill="none" stroke="#58c84a" stroke-width="12" stroke-linecap="round" transform="rotate(-90 50 50)"/>
-                </svg>
-                <b class="donut__pct" data-pct>0%</b>
+            <!-- Pengawal Fokus: 3 jubin ringkas (Strict Mode diubah di Tetapan) -->
+            <div class="guard-tiles" id="guard">
+              <button type="button" class="gtile gtile--ref guard__ref" id="refBtn" aria-pressed="false" disabled>
+                <span class="gtile__label"><span id="refIcon" aria-hidden="true">📖</span> <span id="refLabel">Mod Rujukan</span></span>
+                <span class="gtile__val">Rujukan: <b id="refQuota">2/2</b></span>
+              </button>
+              <div class="gtile gtile--grace">
+                <span class="gtile__label">⏳ Tempoh Tenang</span>
+                <span class="gtile__val" id="graceVal">2 minit</span>
               </div>
-              <div class="progress__text">
-                <b data-count>0 / 0</b>
-                <span>Tugasan Selesai</span>
-              </div>
+              <button type="button" class="gtile gtile--strict" id="strictChip" data-nav="settings" title="Ubah Strict Mode di Tetapan">
+                <span class="gtile__label">🔒 Strict Mode</span>
+                <span class="gtile__val" id="strictVal">Tutup ›</span>
+              </button>
             </div>
-            <p class="bubble" data-progress-msg>Jom mula!</p>
-          </section>
-
-          <section class="card">
-            <div class="card__head">
-              <span class="icon-tile" style="--c:#ffc933;--cd:#e0a400">🏆</span><h2>Pencapaian Terkini</h2>
-              <button type="button" class="link-btn" data-nav="awards">Semua ›</button>
-            </div>
-            <ul class="badge-row" id="homeBadges"></ul>
+            <p class="sr-only" id="guardStatus" role="status" aria-live="polite"></p>
+            <p class="guard__note" id="guardNote" role="alert" hidden></p>
+            <p class="guard__meta">Keluar tab sesi ini: <b id="distractCount">0</b> kali <span class="guard__penalty" id="guardPenalty" hidden></span></p>
           </section>
         </div>
       </section>

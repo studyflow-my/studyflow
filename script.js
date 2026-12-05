@@ -79,7 +79,6 @@
   const BULAN = ["Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"];
   const BULAN_PENDEK = ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogo", "Sep", "Okt", "Nov", "Dis"];
   const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]; // Isnin dahulu
-  const REVIEW_GAPS = [1, 3, 7];           // Ulangan 1, 2, 3 (hari selepas sesi pertama)
   const MONTH_GOAL_TASKS = 40;
   const MONTH_GOAL_DAYS = 12;
 
@@ -133,7 +132,7 @@
   const HERO = {
     home:     { icon: "👋", title: n => `Hai, ${n}!`,      sub: "Jom siapkan tugasan hari ini!" },
     empty:    { icon: "👋", title: n => `Hai, ${n}!`,      sub: "Mula dengan membina jadual pertama kamu." },
-    builder:  { icon: "🎯", title: () => "Jadual Pintar",  sub: "Pilih subjek, waktu dan hari ulang kaji." },
+    builder:  { icon: "🎯", title: () => "Jadual Pintar",  sub: "Pilih hari, subjek dan masa belajar kamu." },
     tasks:    { icon: "📋", title: () => "Tugasan Saya",   sub: "Tandakan selesai bila dah siap!" },
     calendar: { icon: "📅", title: () => "Kalendar Belajar", sub: "Lihat jadual kamu dan hari belajar." },
     stats:    { icon: "📈", title: () => "Statistik Belajar", sub: "Lihat kemajuan, streak dan pencapaian anda!" },
@@ -344,7 +343,7 @@
           <span class="task__title">${esc(t.title)}</span>
           <div class="task__meta">
             <span class="tag" style="background:${sj.c}">${sj.tag}</span>
-            <span>📅 ${relDay(t.due)}${t.time ? " · " + t.time : ""}</span>
+            <span>📅 ${relDay(t.due)}${t.time ? " · " + t.time + (t.end ? "–" + t.end : "") : ""}</span>
             ${late ? '<span class="late">Lewat!</span>' : ""}
           </div>
         </div>
@@ -381,24 +380,35 @@
   }
 
   /* ---------------- SKRIN: UTAMA ---------------- */
-  function renderHome(s) {
-    // Senarai tugasan kini hanya di skrin Tugasan (kod ini selamat jika kad tiada)
-    const homeList = $("#homeTaskList");
-    if (homeList) {
-      const upcoming = sortTasks(state.tasks.filter(t => !t.done)).slice(0, 4);
-      homeList.innerHTML = upcoming.map(t => taskRow(t)).join("");
-      const homeEmpty = $("#homeTaskEmpty");
-      if (homeEmpty) homeEmpty.hidden = upcoming.length > 0;
+  // Jadual mingguan (dari state.plan) untuk Utama: 7 baris × 2 slot
+  function weekSlotHTML(slot, n, still = false) {
+    const tag = still ? "div" : "button";
+    const act = still ? "" : ' type="button" data-action="open-builder"';
+    if (!slot || !slot.subject || !SUBJECTS[slot.subject]) {
+      return `<${tag}${act} class="wslot wslot--empty" aria-label="${SLOT_NAME[n - 1]}: tiada jadual">${still ? "–" : "＋ Tiada jadual"}</${tag}>`;
     }
+    const sj = subj(slot.subject);
+    return `<${tag}${act} class="wslot" aria-label="${SLOT_NAME[n - 1]}: ${sj.name}, ${slot.start} hingga ${slot.end}">
+        <span class="wslot__row"><span class="wslot__time">🕓 ${slot.start}–${slot.end}</span><span class="wslot__sub"><i aria-hidden="true">${sj.emoji}</i>${sj.name}</span></span>
+      </${tag}>`;
+  }
 
-    const today = sortTasks(state.tasks.filter(t => t.due === todayKey()));
-    $("#homeTodayList").innerHTML = today.length
-      ? today.map(t => `<li class="${t.done ? "is-done" : ""}"><i class="dot" style="background:${subj(t.subject).c}"></i>${esc(t.title)}</li>`).join("")
-      : "<li>Tiada tugasan hari ini 😺</li>";
+  function renderHome(s) {
+    const plan = state.scheduled ? ensurePlan() : null;
+    const todayIdx = new Date().getDay();
+    $("#weekTable").innerHTML = `<div class="week__row week__row--head" aria-hidden="true"><span></span><span>⏰ Jam Belajar 1</span><span>⏰ Jam Belajar 2</span></div>` + DAY_ORDER.map(d => {
+      const day = plan && plan[d].on ? plan[d] : null;
+      return `<div class="week__row${d === todayIdx ? " is-today" : ""}">
+          <span class="week__day" title="${HARI[d]}">${HARI_PENDEK[d]}${d === todayIdx ? '<small>Hari ini</small>' : ""}</span>
+          ${weekSlotHTML(day && day.s1, 1)}${weekSlotHTML(day && day.s2, 2)}
+        </div>`;
+    }).join("");
 
-    setDonut(s);
-
-    $("#homeBadges").innerHTML = showcase(3).map(b => badgeItem(b, { status: true })).join("");
+    const today = plan && plan[todayIdx].on ? [plan[todayIdx].s1, plan[todayIdx].s2].filter(x => x && x.subject) : [];
+    $("#homeSlotCount").textContent = `${today.length} slot`;
+    $("#homeSlotNote").textContent = !state.scheduled ? "Belum ada jadual" : today.length ? "✓ Tiada pertindihan" : "Hari rehat 😌";
+    $("#homeSlotNote").classList.toggle("is-ok", state.scheduled && today.length > 0);
+    $("#homeBadgeCount").textContent = BADGES.filter(isEarned).length;
   }
 
   /* ---------------- SKRIN: TUGASAN ---------------- */
@@ -470,7 +480,7 @@
     const items = sortTasks(state.tasks.filter(t => t.due === selectedDay));
     $("#dayList").innerHTML = items.map(t => {
       const sj = subj(t.subject);
-      const time = t.time ? `${t.time}<br>${addHour(t.time)}` : "Bila-bila";
+      const time = t.time ? `${t.time}<br>${t.end || addHour(t.time)}` : "Bila-bila";
       const sub = t.kind === "review" || t.kind === "session" ? t.title.replace(sj.name + ": ", "") : t.title;
       return `
         <li class="sched${t.done ? " is-done" : ""}" data-id="${t.id}" style="--c:${sj.c}">
@@ -721,91 +731,240 @@
     render();
   }
 
-  /* ---------------- PEMBINA JADUAL ---------------- */
-  let draft = null;
+  /* ======================================================
+     PEMBINA JADUAL (maksimum 2 slot sehari, tanpa pertindihan)
+     Struktur disimpan dalam state.plan:
+       plan[hari 0–6] = { on, s1: {subject, start, end}, s2: {subject, start, end} }
+       (s2.subject === "" bermaksud Masa Kedua tidak digunakan)
+     Jadual mingguan ini dijana menjadi sesi (tugasan kind "review") untuk
+     PLAN_WEEKS minggu ke hadapan, dan disambung sendiri bila minggu berlalu.
+     ====================================================== */
+  const PLAN_WEEKS = 4;
+  const SLOT_NAME = ["Jam Belajar 1", "Jam Belajar 2"];
+  const toMin = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ""); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN; };
+  const fmtMins = mins => mins >= 60 ? `${Math.floor(mins / 60)}j${mins % 60 ? " " + (mins % 60) + "m" : ""}` : `${mins}m`;
+  const slotUsed = s => Boolean(s && s.subject);
+
+  const blankDay = () => ({ on: false, s1: { subject: "", start: "16:00", end: "17:00" }, s2: { subject: "", start: "20:00", end: "21:00" } });
+
+  // Pastikan state.plan sah; tukar data jadual lama (subjek + satu waktu + hari) jika perlu
+  function ensurePlan() {
+    const ok = Array.isArray(state.plan) && state.plan.length === 7 && state.plan.every(d => d && d.s1 && d.s2);
+    if (ok) return state.plan;
+    const plan = Array.from({ length: 7 }, blankDay);
+    if (state.scheduled && Array.isArray(state.days)) {
+      const subs = (state.subjects || []).filter(id => SUBJECTS[id]);
+      const start = /^\d{2}:\d{2}$/.test(state.time || "") ? state.time : "20:00";
+      DAY_ORDER.filter(d => state.days.includes(d)).forEach((d, i) => {
+        plan[d].on = true;
+        const end = toMin(addHour(start)) > toMin(start) ? addHour(start) : "23:55";
+        plan[d].s1 = { subject: subs.length ? subs[i % subs.length] : "", start, end };
+      });
+    }
+    state.plan = plan;
+    return plan;
+  }
+
+  // Jana sesi untuk julat tarikh [from, to] (termasuk), hanya hari & slot yang aktif
+  function genPlanTasks(from, to) {
+    const plan = ensurePlan();
+    const todayK = todayKey(), now = new Date().getHours() * 60 + new Date().getMinutes();
+    for (let d = new Date(from); d <= to; d = addDays(d, 1)) {
+      const day = plan[d.getDay()];
+      if (!day.on) continue;
+      const k = keyOf(d);
+      [day.s1, day.s2].forEach((s, i) => {
+        if (!slotUsed(s) || !SUBJECTS[s.subject]) return;
+        if (k === todayK && toMin(s.end) <= now) return;           // slot hari ini yang sudah lepas
+        const sj = subj(s.subject);
+        state.tasks.push({
+          id: uid(), title: `${sj.name}: ${SLOT_NAME[i]}`, subject: s.subject,
+          due: k, time: s.start, end: s.end, kind: "review", slot: i + 1, done: false, doneOn: null
+        });
+      });
+    }
+  }
+
+  // Buang sesi jadual yang belum siap (hari ini & akan datang) supaya tiada "bayangan" slot lama
+  function clearPlanTasks() {
+    const today = todayKey();
+    const gone = new Set();
+    state.tasks = state.tasks.filter(t => {
+      const drop = t.kind === "review" && !t.done && t.due >= today;
+      if (drop) gone.add(t.id);
+      return !drop;
+    });
+    Object.keys(state.reminded || {}).forEach(id => { if (gone.has(id)) delete state.reminded[id]; });
+  }
+
+  // Sambung jadual sendiri bila minggu berlalu (dipanggil semasa aplikasi dibuka)
+  function topUpPlan() {
+    if (!state.scheduled) return;
+    ensurePlan();
+    const until = keyOf(addDays(startOfToday(), PLAN_WEEKS * 7 - 1));
+    const last = state.planUntil;
+    if (last && last >= until) return;
+    const from = last && last >= todayKey() ? addDays(parseKey(last), 1) : startOfToday();
+    if (!last || last < todayKey()) clearPlanTasks();                  // data lama: mula bersih dari hari ini
+    genPlanTasks(from, parseKey(until));
+    state.planUntil = until;
+    save();
+  }
+
+  /* ---------- Pembina automatik: pelajar isi 4 perkara, StudyFlow susun ---------- */
+  const DURATIONS = [30, 45, 60, 90, 120];      // pilihan "berapa lama setiap sesi" (minit)
+  const fromMin = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+  let draft = null;   // { subjects, days, start1, start2, use2, dur } – belum disimpan
+
+  function draftFromState() {
+    const allowed = levelSubjects();
+    const cfg = state.planCfg;
+    if (cfg && Array.isArray(cfg.subjects) && Array.isArray(cfg.days)) {
+      return { subjects: cfg.subjects.filter(id => allowed.includes(id)), days: [...cfg.days],
+               start1: cfg.start1 || "16:00", start2: cfg.start2 || "20:00", use2: cfg.use2 !== false, dur: Number(cfg.dur) || 60 };
+    }
+    // tiada tetapan lagi: ambil dari jadual sedia ada (jika ada), jika tidak mula kosong
+    const plan = state.scheduled ? ensurePlan() : null;
+    const days = plan ? DAY_ORDER.filter(d => plan[d].on) : [];
+    const first = days.length ? plan[days[0]] : null;
+    const len = first ? toMin(first.s1.end) - toMin(first.s1.start) : 60;
+    const dur = DURATIONS.reduce((a, b) => Math.abs(b - len) < Math.abs(a - len) ? b : a, 60);
+    return {
+      subjects: (state.subjects || []).filter(id => allowed.includes(id)),
+      days, start1: first ? first.s1.start : "16:00",
+      start2: first && first.s2.subject ? first.s2.start : "20:00",
+      use2: first ? Boolean(first.s2.subject) : true, dur
+    };
+  }
+
+  // Jana jadual mingguan daripada 4 input. Pulangkan { plan, errors, sessions, minutes, count }
+  function buildPlan(dr) {
+    const errors = [];
+    const days = DAY_ORDER.filter(d => dr.days.includes(d));
+    const subs = dr.subjects.filter(id => SUBJECTS[id]);
+    const a1 = toMin(dr.start1), b1 = a1 + dr.dur;
+    const a2 = toMin(dr.start2), b2 = a2 + dr.dur;
+    if (!subs.length) errors.push("Pilih sekurang-kurangnya satu subjek.");
+    if (!days.length) errors.push("Pilih sekurang-kurangnya satu hari belajar.");
+    if (isNaN(a1)) errors.push("Isi Jam Belajar 1.");
+    else if (b1 > 24 * 60) errors.push(`Jam Belajar 1 tamat selepas tengah malam (${fromMin(a1)} + ${fmtMins(dr.dur)}). Pilih jam lebih awal.`);
+    if (dr.use2) {
+      if (isNaN(a2)) errors.push("Isi Jam Belajar 2, atau matikan suisnya.");
+      else if (b2 > 24 * 60) errors.push(`Jam Belajar 2 tamat selepas tengah malam (${fromMin(a2)} + ${fmtMins(dr.dur)}). Pilih jam lebih awal.`);
+      else if (!isNaN(a1) && a1 < b2 && b1 > a2)
+        errors.push(`Jam Belajar 2 bertindih dengan Jam Belajar 1 (${fromMin(a1)}–${fromMin(b1)}). Pilih jam selepas ${fromMin(b1)} atau sebelum ${fromMin(Math.max(0, a1 - dr.dur))}.`);
+      if (subs.length === 1) errors.push("Jam Belajar 2 perlu subjek berbeza. Pilih sekurang-kurangnya 2 subjek, atau matikan Jam Belajar 2.");
+    }
+    const per = dr.use2 ? 2 : 1;
+    const total = days.length * per;
+    if (subs.length && days.length && subs.length > total)
+      errors.push(`Ada ${subs.length} subjek tetapi hanya ${total} sesi seminggu. Tambah hari${dr.use2 ? "" : " atau hidupkan Jam Belajar 2"}.`);
+
+    const plan = Array.from({ length: 7 }, blankDay);
+    const count = {};
+    let sessions = 0;
+    if (subs.length && !errors.length) {
+      let k = 0;                                   // giliran subjek (round-robin) supaya adil
+      days.forEach(d => {
+        const s1 = subs[k++ % subs.length];
+        plan[d].on = true;
+        plan[d].s1 = { subject: s1, start: fromMin(a1), end: fromMin(b1) };
+        count[s1] = (count[s1] || 0) + 1; sessions++;
+        if (dr.use2) {
+          let s2 = subs[k++ % subs.length];
+          if (s2 === s1) s2 = subs[k++ % subs.length];   // keselamatan: subjek sama dalam sehari
+          plan[d].s2 = { subject: s2, start: fromMin(a2), end: fromMin(b2) };
+          count[s2] = (count[s2] || 0) + 1; sessions++;
+        } else {
+          plan[d].s2 = { subject: "", start: fromMin(isNaN(a2) ? 1200 : a2), end: fromMin(isNaN(a2) ? 1260 : Math.min(b2, 1439)) };
+        }
+      });
+    }
+    return { plan, errors, sessions, minutes: sessions * dr.dur, count };
+  }
 
   function renderBuilder() {
+    if (!draft) draft = draftFromState();
     const allowed = levelSubjects();
-    if (!draft) draft = { subjects: state.subjects.filter(id => allowed.includes(id)), time: state.time, days: [...state.days] };
-    $("#builderLevel").textContent = `Subjek Tingkatan ${state.level}`;
-
-    $("#subjectList").innerHTML = draft.subjects.map(id => {
-      const s = subj(id);
-      return `<li class="subject" data-subject="${id}">
-        <span class="task__icon" style="--c:${s.c};--cd:${s.cd}" aria-hidden="true">${s.emoji}</span>
-        <span class="subject__name">${s.name}</span>
-        <button type="button" class="task__del" data-remove-subject aria-label="Buang ${s.name}">✕</button>
-      </li>`;
-    }).join("") || '<li class="empty-note">Belum ada subjek dipilih.</li>';
-
-    const rest = allowed.filter(id => !draft.subjects.includes(id));
-    $("#subjectTray").innerHTML = rest.map(id =>
-      `<button type="button" class="pill" data-add-subject="${id}">${SUBJECTS[id].emoji} ${SUBJECTS[id].name}</button>`).join("");
-    $("#addSubjectBtn").hidden = rest.length === 0;
-
-    const times = [];
-    for (let h = 6; h <= 23; h++) { times.push(`${pad(h)}:00`); if (h < 23) times.push(`${pad(h)}:30`); }
-    $("#timeSelect").innerHTML = times.map(t => `<option${t === draft.time ? " selected" : ""}>${t}</option>`).join("");
-
+    $("#builderLevel").textContent = `Subjek Tingkatan ${state.level} · tekan untuk pilih`;
+    $("#subjectChips").innerHTML = allowed.map(id => {
+      const on = draft.subjects.includes(id), s = SUBJECTS[id];
+      return `<button type="button" class="subj-chip${on ? " is-on" : ""}" data-subj-chip="${id}" aria-pressed="${on}" style="--c:${s.c}">${s.emoji} ${s.name}</button>`;
+    }).join("");
     $("#dayChips").innerHTML = DAY_ORDER.map(d =>
-      `<button type="button" class="day-chip${draft.days.includes(d) ? " is-on" : ""}" data-day-chip="${d}" aria-pressed="${draft.days.includes(d)}">${HARI_PENDEK[d]}</button>`).join("");
-
-    renderRepeatPreview();
+      `<button type="button" class="day-chip${draft.days.includes(d) ? " is-on" : ""}" data-day-chip="${d}" aria-pressed="${draft.days.includes(d)}" aria-label="${HARI[d]}">${HARI_PENDEK[d]}</button>`).join("");
+    $("#durChips").innerHTML = DURATIONS.map(m =>
+      `<button type="button" class="pill${m === draft.dur ? " is-active" : ""}" data-dur="${m}" aria-pressed="${m === draft.dur}">${fmtMins(m)}</button>`).join("");
+    $("#planStart1").value = draft.start1;
+    $("#planStart2").value = draft.start2;
+    $("#planUse2").checked = draft.use2;
+    renderPlanPreview();
   }
 
-  // Tarikh sesi akan datang yang jatuh pada hari dipilih (bermula hari ini)
-  function upcomingDates(days, count) {
-    const out = [];
-    let d = startOfToday();
-    for (let i = 0; i < 60 && out.length < count; i++, d = addDays(d, 1)) {
-      if (days.includes(d.getDay())) out.push(new Date(d));
+  function renderPlanPreview() {
+    const r = buildPlan(draft);
+    const a1 = toMin(draft.start1), a2 = toMin(draft.start2);
+    $("#planEnd1").textContent = isNaN(a1) ? "" : `→ ${fromMin(Math.min(a1 + draft.dur, 1439))}`;
+    $("#planEnd2").textContent = !draft.use2 ? "Tidak digunakan" : isNaN(a2) ? "" : `→ ${fromMin(Math.min(a2 + draft.dur, 1439))}`;
+    $("#planStart2").disabled = !draft.use2;
+    $("#planStart2").closest(".jam-field").classList.toggle("is-off", !draft.use2);
+
+    const hint = $("#saveHint");
+    hint.hidden = !r.errors.length;
+    hint.innerHTML = r.errors.map(e => `⚠️ ${esc(e)}`).join("<br>");
+    $("#saveBtn").classList.toggle("is-blocked", r.errors.length > 0);
+
+    if (r.errors.length) {
+      $("#planStats").innerHTML = "";
+      $("#planPreview").innerHTML = `<p class="plan-wait">😺 Betulkan perkara di atas, jadual akan muncul di sini.</p>`;
+      return;
     }
-    return out;
+    const days = draft.days.length;
+    $("#planStats").innerHTML =
+      `<span><b>${days}</b> hari</span><span><b>${r.sessions}</b> sesi</span><span><b>${fmtMins(r.minutes)}</b> seminggu</span>` +
+      Object.entries(r.count).map(([id, n]) => `<span>${SUBJECTS[id].emoji} ×${n}</span>`).join("");
+    $("#planPreview").innerHTML = `<div class="week__row week__row--head" aria-hidden="true"><span></span><span>Jam Belajar 1</span><span>Jam Belajar 2</span></div>` + DAY_ORDER.map(d => {
+      const day = r.plan[d].on ? r.plan[d] : null;
+      return `<div class="week__row"><span class="week__day">${HARI_PENDEK[d]}</span>${weekSlotHTML(day && day.s1, 1, true)}${weekSlotHTML(day && day.s2, 2, true)}</div>`;
+    }).join("");
   }
 
-  function renderRepeatPreview() {
-    const ok = draft.days.length > 0 && draft.subjects.length > 0;
-    $("#saveHint").hidden = ok;
-    if (!ok) { $("#repeatList").innerHTML = ""; return; }
-    const first = upcomingDates(draft.days, 1)[0];
-    const name = subj(draft.subjects[0]).name;
-    const rows = [[`Sesi pertama (${name})`, first]].concat(
-      REVIEW_GAPS.map((g, i) => [`Ulangan ${i + 1} (+${g} hari)`, addDays(first, g)]));
-    $("#repeatList").innerHTML = rows.map(([label, d]) =>
-      `<li><span>${label}</span><b>${fmtShort(d)}</b></li>`).join("") +
-      `<li><span>Subjek lain ikut corak yang sama</span><b>${draft.time}</b></li>`;
+  function toggleDraft(list, v) {
+    const i = draft[list].indexOf(v);
+    if (i >= 0) draft[list].splice(i, 1); else draft[list].push(v);
+    renderBuilder();
+  }
+
+  function applyPreset(kind) {
+    draft.days = ({ weekday: [1, 2, 3, 4, 5], weekend: [6, 0], all: [0, 1, 2, 3, 4, 5, 6] }[kind] || []).slice();
+    renderBuilder();
   }
 
   function saveSchedule() {
-    if (!draft.days.length || !draft.subjects.length) {
-      $("#saveHint").hidden = false;
-      toast("Pilih sekurang-kurangnya satu hari dan satu subjek.");
+    const r = buildPlan(draft);
+    if (r.errors.length) {
+      renderPlanPreview();
+      toast(`⚠️ ${r.errors[0]}`);
+      $("#saveHint").scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
+    state.plan = r.plan;
+    state.planCfg = { subjects: [...draft.subjects], days: DAY_ORDER.filter(d => draft.days.includes(d)),
+                      start1: draft.start1, start2: draft.start2, use2: draft.use2, dur: draft.dur };
     state.subjects = [...draft.subjects];
-    state.time = draft.time;
-    state.days = [...draft.days];
+    state.days = state.planCfg.days;            // serasi dengan modul lama
+    state.time = draft.start1;
 
-    // Ganti ulang kaji lama yang belum siap; yang sudah siap dikekalkan
-    state.tasks = state.tasks.filter(t => t.kind !== "review" || t.done);
+    clearPlanTasks();                           // padam sesi lama dahulu…
+    const until = addDays(startOfToday(), PLAN_WEEKS * 7 - 1);
+    genPlanTasks(startOfToday(), until);        // …kemudian jana semula
+    state.planUntil = keyOf(until);
 
-    const starts = upcomingDates(state.days, state.subjects.length);
-    state.subjects.forEach((id, i) => {
-      const s = subj(id);
-      const first = starts[i % starts.length];
-      const plan = [["Belajar topik baharu", first]].concat(
-        REVIEW_GAPS.map((g, j) => [`Ulangan ${j + 1}`, addDays(first, g)]));
-      plan.forEach(([label, d]) => state.tasks.push({
-        id: uid(), title: `${s.name}: ${label}`, subject: id,
-        due: keyOf(d), time: state.time, kind: "review", done: false, doneOn: null
-      }));
-    });
-
-    const wasScheduled = state.scheduled;
+    const count = state.tasks.filter(t => t.kind === "review" && !t.done && t.due >= todayKey()).length;
     state.scheduled = true;
     save();
     draft = null;
-    toast(`Jadual disimpan! ${state.subjects.length * 4} sesi dijana. 🎉 Tambah ke kalendar telefon di Kalendar → 📅.`);
+    toast(`Jadual disimpan! ${count} sesi untuk ${PLAN_WEEKS} minggu. 🎉 Tambah ke kalendar telefon di Kalendar → 📅.`);
     go("home");
     checkBadges();
   }
@@ -955,7 +1114,11 @@
     $("#strictWrap").classList.toggle("is-locked", timer.running);
     $("#strictNote").hidden = !strict;
     $("#strictLock").hidden = !timer.running;
-    $("#strictChip").hidden = !strict;   // penanda kecil dalam Mod Fokus
+    // Jubin ringkas dalam Mod Fokus (Strict Mode hanya diubah di Tetapan)
+    $("#strictVal").textContent = strict ? "Hidup ›" : "Tutup ›";
+    $("#strictChip").classList.toggle("is-on", strict);
+    $("#graceVal").textContent = strict ? "Tiada" : "2 minit";
+    $(".gtile--grace").classList.toggle("is-off", strict);
 
     // Status satu baris
     const st = $("#guardStatus");
@@ -966,7 +1129,7 @@
     else if (strict) { msg = "🎯 Setiap kali keluar tab akan didenda, kekal di sini ya!"; kind = "strict"; }
     else { msg = "🛡️ Pengawal aktif: tempoh tenang 2 minit jika keluar tab."; kind = "on"; }
     st.textContent = msg;
-    st.className = "guard__status" + (kind ? " is-" + kind : "");
+    st.className = "guard__status sr-only" + (kind ? " is-" + kind : "");   // jubin sudah tunjuk status
 
     $("#guardPenalty").hidden = guard.penaltyMin <= 0;
     $("#guardPenalty").textContent = `⏱ Denda sesi ini: +${guard.penaltyMin} minit`;
@@ -1220,7 +1383,7 @@
     const when = start > now ? `Bermula dalam ${start - now} minit` : start === now ? "Bermula sekarang" : `Bermula ${now - start} minit lalu`;
     $("#remindKicker").textContent = isTest ? "🔔 Uji Peringatan (contoh)" : "🔔 Masa untuk belajar!";
     $("#remindTitle").textContent = tasks.length > 1 ? `${tasks.length} sesi ulang kaji` : subj(first.subject).name;
-    $("#remindWhen").textContent = `${relDay(first.due)} · ${first.time} – ${addHour(first.time)} · ${when}`;
+    $("#remindWhen").textContent = `${relDay(first.due)} · ${first.time} – ${first.end || addHour(first.time)} · ${when}`;
     $("#remindList").innerHTML = tasks.map(t => {
       const sj = subj(t.subject);
       return `<li style="--c:${sj.c};--cd:${sj.cd}">
@@ -1355,7 +1518,12 @@
       const start = parseKey(t.due);
       const [h, m] = t.time.split(":").map(Number);
       start.setHours(h, m, 0, 0);
-      const end = new Date(start.getTime() + 60 * 60 * 1000);
+      let end = new Date(start.getTime() + 60 * 60 * 1000);
+      if (t.end && /^\d{2}:\d{2}$/.test(t.end)) {          // slot jadual: guna masa tamat sebenar
+        const [eh, em] = t.end.split(":").map(Number);
+        const e2 = parseKey(t.due); e2.setHours(eh, em, 0, 0);
+        if (e2 > start) end = e2;
+      }
       const what = t.title.replace(sj.name + ": ", "");
       lines.push(
         "BEGIN:VEVENT",
@@ -1662,6 +1830,18 @@
   });
 
   // Bar kedudukan lagu: seret untuk lompat
+  // Senarai 20 lagu: tersembunyi secara lalai (kurang scroll), buka dengan ⌄
+  $("#lofiListToggle").addEventListener("click", () => {
+    const side = $("#lofiSide"), open = side.hidden;
+    side.hidden = !open;
+    $("#lofiListToggle").setAttribute("aria-expanded", String(open));
+    $("#lofi").classList.toggle("list-open", open);
+    if (open) {
+      const row = $(`#lofiList [data-track="${lofiIdx}"]`), list = $("#lofiList");
+      if (row) list.scrollTop = row.offsetTop - list.offsetTop - 40;
+    }
+  });
+
   $("#lofiSeek").addEventListener("input", e => {
     lofiSeeking = true;
     const v = Number(e.target.value);
@@ -1770,17 +1950,13 @@
 
     // pembina jadual
     const chip = t.closest("[data-day-chip]");
-    if (chip) {
-      const d = Number(chip.dataset.dayChip);
-      draft.days = draft.days.includes(d) ? draft.days.filter(x => x !== d) : draft.days.concat(d);
-      renderBuilder();
-      return;
-    }
-    const rm = t.closest("[data-remove-subject]");
-    if (rm) { const id = rm.closest("[data-subject]").dataset.subject; draft.subjects = draft.subjects.filter(x => x !== id); renderBuilder(); return; }
-    const add = t.closest("[data-add-subject]");
-    if (add) { draft.subjects.push(add.dataset.addSubject); renderBuilder(); $("#subjectTray").hidden = false; return; }
-    if (t.closest("#addSubjectBtn")) { $("#subjectTray").hidden = !$("#subjectTray").hidden; return; }
+    if (chip && draft) { toggleDraft("days", Number(chip.dataset.dayChip)); return; }
+    const sc = t.closest("[data-subj-chip]");
+    if (sc && draft) { toggleDraft("subjects", sc.dataset.subjChip); return; }
+    const dc = t.closest("[data-dur]");
+    if (dc && draft) { draft.dur = Number(dc.dataset.dur); renderBuilder(); return; }
+    const planPreset = t.closest("[data-plan-preset]");
+    if (planPreset && draft) { applyPreset(planPreset.dataset.planPreset); return; }
     if (t.closest("#saveBtn")) { saveSchedule(); return; }
 
     // fokus
@@ -1805,8 +1981,16 @@
     if (e.target.id === "remindOn") { state.remind.on = e.target.checked; save(); toast(state.remind.on ? "Peringatan dihidupkan 🔔" : "Peringatan dimatikan"); if (state.remind.on) checkReminders(); }
     if (e.target.id === "remindSoundOn") { state.remind.sound = e.target.checked; save(); if (state.remind.sound) chime(); }
     if (e.target.id === "remindLead") { state.remind.lead = Number(e.target.value); save(); checkReminders(); }
-    if (e.target.id === "timeSelect" && draft) { draft.time = e.target.value; renderRepeatPreview(); }
+    if (draft && (e.target.id === "planStart1" || e.target.id === "planStart2")) { draft[e.target.id === "planStart1" ? "start1" : "start2"] = e.target.value; renderPlanPreview(); }
+    if (draft && e.target.id === "planUse2") { draft.use2 = e.target.checked; renderPlanPreview(); }
     if (e.target.id === "profileLevel") { setLevel(e.target.value); render(); toast(`Tingkatan ${state.level} disimpan.`); }
+  });
+
+  document.addEventListener("input", e => {
+    if (draft && (e.target.id === "planStart1" || e.target.id === "planStart2")) {
+      draft[e.target.id === "planStart1" ? "start1" : "start2"] = e.target.value;
+      renderPlanPreview();
+    }
   });
 
   document.addEventListener("keydown", e => {
@@ -1884,7 +2068,10 @@
 
   /* ---------------- MULA ---------------- */
   drawTimer();
+  const hadOldSchedule = state.scheduled && !Array.isArray(state.plan);
+  topUpPlan();         // tukar jadual lama ke format baharu & sambung jadual 4 minggu ke hadapan
   go("home");
+  if (hadOldSchedule) toast("🗓️ Jadual kamu dikemas kini: maksimum 2 slot sehari, tiada lagi pertindihan. Semak di Jadual Pintar.");
   checkBadges(true);   // selaraskan lencana tanpa pop-up semasa buka aplikasi
 
   // Peringatan: semak segera, kemudian setiap 20 saat, dan bila kembali ke tab

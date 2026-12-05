@@ -1477,41 +1477,6 @@ body.modal-open { overflow: hidden; }
 @keyframes eq { 0%,100% { height: 4px; } 50% { height: 14px; } }
 .lofi.is-playing .lofi__row.is-active .lofi__eq { display: flex; }
 
-/* ---- Saiz kad: sederhana → 2 lajur (senarai di bawah, lebar penuh) ---- */
-@container (max-width: 820px) {
-  .fx-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .lofi__side { grid-column: 1 / -1; }
-  .lofi__list { max-height: 360px; flex: none; }
-}
-/* ---- Kecil → 1 lajur ---- */
-@container (max-width: 640px) {
-  .fx-grid { grid-template-columns: minmax(0, 1fr); }
-  .fx-head { padding-right: 78px; gap: 12px; flex-wrap: wrap; }
-  .fx-head .icon-tile--lg { width: 52px; height: 52px; font-size: 1.6rem; border-radius: 15px; }
-  .fx-head__text { flex: 1; }
-  .fx-head__text h2 { font-size: 1.5rem; }
-  .fx-head__text .muted { font-size: .9rem; }
-  .fx-banner { margin-left: 0; width: calc(100% + 78px); margin-right: -78px; padding: 8px 14px; }
-  .fx-banner b { font-size: 1.15rem; }
-  .fx-banner span { font-size: .8rem; }
-  .fx-cat { width: 88px; height: 77px; top: -30px; right: -6px; }
-  .fx-timer .ring { width: 210px; height: 210px; }
-  .fx-timer .ring__time { font-size: 3rem; }
-  .fx-timer .focus__presets { flex-wrap: wrap; }
-  .lofi__art { aspect-ratio: 16 / 10; }
-  .lofi__list { max-height: 330px; }
-}
-@container (max-width: 380px) {
-  .lofi__tag { display: none; }
-  .fx-col { padding: 14px; }
-  .lofi__btn { width: 40px; height: 40px; }
-  .lofi__btn--play { width: 62px; height: 62px; }
-}
-/* Pelayar tanpa container query: guna saiz skrin */
-@supports not (container-type: inline-size) {
-  @media (max-width: 1300px) { .fx-grid { grid-template-columns: 1fr 1fr; } .lofi__side { grid-column: 1 / -1; } }
-  @media (max-width: 760px)  { .fx-grid { grid-template-columns: 1fr; } }
-}
 @media (prefers-reduced-motion: reduce) {
   .lf-rain, .lf-steam, .lf-cat, .lf-z, .lf-glow, .lofi__eq i { animation: none !important; }
 }
@@ -1562,6 +1527,198 @@ body.modal-open { overflow: hidden; }
 .guard__note.is-ref { background: var(--blue-soft); border-color: #b9d0ff; color: var(--blue-dark); }
 .guard__meta { font-size: .84rem; font-weight: 700; color: var(--muted); text-align: center; }
 .guard__penalty { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #ffeef0; color: var(--red-dark); font-weight: 900; }
+
+
+/* ======================================================
+   PEMBINA JADUAL BAHARU (2 slot sehari, anti-bertindih)
+   ====================================================== */
+.view[data-panel="builder"] { display: flex; flex-direction: column; gap: 20px; }
+.view[data-panel="builder"][hidden] { display: none; }
+.day-chips--big { gap: 10px; margin-bottom: 14px; }
+.day-chips--big .day-chip { min-width: 64px; padding: 12px 10px; font-size: 1rem; }
+.plan-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.plan-presets .soft-chip--btn { font: inherit; font-weight: 800; font-size: .88rem; cursor: pointer; border: 0; }
+
+.plan-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.plan-stats:empty { display: none; }
+.plan-stats span { background: #fff; border-radius: 999px; padding: 4px 14px; font-weight: 700; box-shadow: 0 0 0 2px #ffe9ad inset; }
+.plan-stats b { color: var(--orange-dark); }
+.repeat-list:empty { display: none; }
+.repeat-list li { justify-content: flex-start; align-items: flex-start; }
+.repeat-day { flex: none; width: 46px; font-weight: 900; color: var(--blue-dark); }
+.repeat-slots { flex: 1; min-width: 0; line-height: 1.6; }
+.repeat-slots b { color: var(--orange-dark); white-space: nowrap; }
+#saveBtn.is-blocked { filter: grayscale(.5); opacity: .85; }
+
+}
+
+
+/* ======================================================
+   UTAMA (selepas jadual siap): Jadual Harian + Mod Fokus padat
+   ====================================================== */
+.metric--btn { font: inherit; text-align: left; cursor: pointer; width: 100%; }
+.metric--btn:active { transform: translateY(var(--press)); box-shadow: 0 0 0 var(--cd); }
+.metric__ok { font-weight: 800; font-size: .8rem; color: var(--muted); white-space: nowrap; }
+.metric__ok.is-ok { color: var(--green-dark); }
+.metric--btn .metric__text { align-items: flex-start; text-align: left; }
+
+.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 1180px) { .home-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* --- Jadual Harian --- */
+.week-card__head { flex-wrap: wrap; }
+.week-card__head .card__titles { flex: 1 1 200px; min-width: 0; }
+.week-card__head h2 { font-size: 1.3rem; }
+.week-card__head h2 small { font-size: .7em; color: var(--muted); font-weight: 800; }
+.btn--sm { padding: 9px 16px; font-size: .9rem; }
+.week-info { font-size: .82rem; font-weight: 700; color: var(--blue-dark); background: var(--blue-soft); border-radius: 12px; padding: 8px 12px; margin-bottom: 12px; }
+.week { display: flex; flex-direction: column; gap: 8px; }
+.week__row { display: grid; grid-template-columns: 54px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: stretch; }
+.week__day {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 14px;
+  background: #eef3ff; color: var(--blue-dark); font-family: var(--font-head); font-weight: 800; font-size: 1.05rem; line-height: 1;
+}
+.week__day small { font-family: var(--font-body); font-size: .58rem; margin-top: 3px; }
+.week__row.is-today .week__day { background: var(--blue); color: #fff; box-shadow: 0 3px 0 var(--blue-dark); }
+.wslot {
+  min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 7px 10px;
+  border: 2px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 3px 0 var(--line);
+  font: inherit; text-align: left; cursor: pointer; color: var(--ink);
+}
+.wslot:active { transform: translateY(3px); box-shadow: none; }
+.week__row.is-today .wslot:not(.wslot--empty) { border-color: #b9d0ff; box-shadow: 0 3px 0 #b9d0ff; }
+.wslot__tag { font-size: .68rem; font-weight: 900; padding: 1px 8px; border-radius: 999px; background: #fff0d6; color: #b25e00; }
+.wslot__row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: 100%; }
+.wslot__time { font-size: .78rem; font-weight: 800; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wslot__sub {
+  display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%;
+  font-size: .84rem; font-weight: 900; padding: 2px 9px; border-radius: 10px; background: #f3efff;
+}
+.wslot__sub i { font-style: normal; }
+.wslot--empty {
+  align-items: center; justify-content: center; flex-direction: row; min-height: 52px;
+  border: 2px dashed #cfd9ef; background: #fafcff; box-shadow: none; color: var(--muted); font-weight: 800; font-size: .86rem;
+}
+.wslot--empty:hover { border-color: var(--blue); color: var(--blue-dark); }
+
+/* --- Mod Fokus padat --- */
+.focus.fx .fx-head { padding-right: 110px; min-height: 60px; flex-wrap: nowrap; }
+.focus.fx .fx-head .icon-tile--lg { width: 54px; height: 54px; font-size: 1.6rem; flex: none; }
+.focus.fx .fx-head__text h2 { font-size: 1.7rem; }
+.focus.fx .fx-cat { width: 124px; height: 108px; top: -40px; }
+.focus.fx .fx-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 14px; margin-top: 14px; }
+.fx-grid > .lofi { display: flex; flex-direction: column; gap: 10px; position: relative; }
+.fx-timer .ring { width: min(190px, 100%); margin: 2px 0 12px; }
+.fx-timer .ring__time { font-size: 2.8rem; }
+.ring svg.ring__cap { width: 40px; height: 30px; }
+.fx-timer .focus__actions { grid-template-columns: minmax(0, 1fr) 52px; gap: 8px; margin-bottom: 8px; }
+.fx-timer .focus__actions .btn--icon { width: 52px; padding-inline: 0; font-size: 1.3rem; }
+.fx-timer .focus__tip { font-size: .8rem; padding: 7px 10px; margin: 0; }
+
+.lofi__head {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 4px; border: 0; background: none;
+  font: inherit; color: var(--ink); cursor: pointer; text-align: left;
+}
+.lofi__head b { flex: 1; font-family: var(--font-head); font-size: 1.1rem; }
+.lofi__chev { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: #f1f4fb; font-weight: 900; transition: transform .2s ease; }
+.lofi.list-open .lofi__chev { transform: rotate(180deg); }
+.lofi__side {
+  position: absolute; z-index: 20; right: 0; width: max(100%, 330px); top: 46px; padding: 10px;
+  background: #fff; border: 2px solid var(--line); border-radius: 18px; box-shadow: 0 6px 0 var(--edge), 0 16px 30px rgba(31,37,80,.15);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.lofi__side[hidden] { display: none; }
+.lofi__side .lofi__list { flex: none; min-height: 0; max-height: 340px; }
+.lofi__side .lofi__opt { margin-top: 0; font-size: .8rem; }
+.lofi__player { display: flex; flex-direction: column; gap: 8px; }
+.lofi__player .lofi__art { aspect-ratio: 16 / 9; }
+.lofi__player .lofi__titlerow b { font-size: 1.15rem; }
+.lofi__player .lofi__btn { width: 40px; height: 40px; }
+.lofi__player .lofi__btn svg { width: 24px; height: 24px; }
+.lofi__player .lofi__btn--ghost svg { width: 20px; height: 20px; }
+.lofi__player .lofi__btn--play { width: 56px; height: 56px; }
+.lofi__player .lofi__status { font-size: .76rem; min-height: 0; }
+.lofi__player .lofi__times { font-size: .74rem; }
+
+/* jubin pengawal */
+.guard-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.gtile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 6px;
+  border-radius: 16px; background: #fffaf0; border: 2px solid #ffe9ad; box-shadow: 0 4px 0 #ffe08a;
+  font: inherit; color: var(--ink); text-align: center; min-width: 0;
+}
+button.gtile { cursor: pointer; }
+button.gtile:active:not(:disabled) { transform: translateY(4px); box-shadow: none; }
+.gtile__label { font-weight: 900; font-size: .84rem; line-height: 1.2; }
+.gtile__val { font-weight: 900; font-size: .86rem; padding: 3px 12px; border-radius: 999px; background: #ffe9ad; color: #8a5a00; white-space: nowrap; }
+.gtile--ref .gtile__val { background: var(--blue-soft); color: var(--blue-dark); }
+.gtile--ref:disabled { cursor: default; opacity: 1; filter: none; }
+.gtile--ref:disabled .gtile__label { opacity: .75; }
+.gtile--ref.is-on { background: var(--green); border-color: var(--green-dark); box-shadow: 0 4px 0 var(--green-dark); color: #fff; }
+.gtile--ref.is-on .gtile__val { background: #fff; color: var(--green-dark); }
+.gtile--grace.is-off .gtile__val { background: #eceef5; color: var(--muted); }
+.gtile--strict .gtile__val { background: #eceef5; color: var(--muted); }
+.gtile--strict.is-on { background: #fff1f3; border-color: #ffc6cd; box-shadow: 0 4px 0 #ffc6cd; }
+.gtile--strict.is-on .gtile__val { background: var(--red); color: #fff; }
+.focus.fx .guard__note { margin-top: 10px; }
+.focus.fx .guard__meta { margin-top: 8px; }
+
+
+.week__row--head { font-size: .74rem; font-weight: 900; color: #b25e00; }
+.week__row--head span { padding-left: 6px; }
+.wslot { justify-content: center; min-height: 46px; padding: 6px 9px; }
+.wslot--empty { min-height: 46px; }
+.metric__text b span { font: inherit; color: inherit; }
+.fx-timer .ring__time { font-size: 2.3rem; }
+.fx-timer .ring__label { font-size: .78rem; }
+.fx-timer .focus__presets { gap: 6px; margin-bottom: 12px; }
+.fx-timer .focus__presets .pill { font-size: .76rem; padding: 6px 9px; }
+.lofi__head b { font-size: 1rem; white-space: nowrap; }
+.lofi__player .lofi__titlerow b { font-size: 1.05rem; }
+/* kad Mod Fokus sempit (telefon / tablet kecil) */
+@container (max-width: 400px) {
+  .focus.fx .fx-grid { grid-template-columns: minmax(0, 1fr); }
+  .focus.fx .fx-head { padding-right: 90px; }
+  .focus.fx .fx-head__text h2 { font-size: 1.45rem; }
+  .focus.fx .fx-cat { width: 92px; height: 80px; top: -30px; }
+  .guard-tiles { gap: 8px; }
+  .gtile__label { font-size: .76rem; }
+  .gtile__val { font-size: .78rem; padding: 3px 8px; }
+}
+@media (max-width: 560px) {
+  .metric--btn .metric__text b, #homeSlotCount { font-size: 1.3rem; white-space: normal; }
+  .metric__ok { white-space: normal; }
+  .lofi__player .lofi__art { aspect-ratio: 21 / 9; }
+  .week__row { grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+  .wslot { padding: 6px 7px; }
+  .wslot__tag { font-size: .62rem; padding: 1px 6px; }
+  .wslot__time { font-size: .72rem; }
+  .wslot__sub { font-size: .76rem; padding: 2px 6px; }
+  .week-card__head .btn--sm { width: 100%; }
+}
+
+
+/* --- Pembina automatik --- */
+.subj-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.subj-chip {
+  padding: 8px 12px; border-radius: 999px; border: 2px solid var(--line); background: #fff; color: var(--ink);
+  font: inherit; font-weight: 800; font-size: .88rem; cursor: pointer; box-shadow: 0 3px 0 var(--line);
+}
+.subj-chip:active { transform: translateY(3px); box-shadow: none; }
+.subj-chip.is-on { background: var(--c); border-color: var(--c); color: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.22); }
+.dur-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.jam-field { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.jam-field .input { width: 140px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.jam-end { font-weight: 900; color: var(--blue-dark); font-size: .92rem; white-space: nowrap; }
+.jam-field.is-off .input { opacity: .45; }
+.jam-field.is-off .jam-end { color: var(--muted); }
+.jam-toggle { margin-left: auto; display: inline-flex; }
+.plan-result { align-self: start; }
+.plan-result .hint { margin: 0 0 10px; line-height: 1.5; }
+.plan-wait { font-weight: 800; color: var(--muted); padding: 14px; text-align: center; background: #fff; border-radius: 14px; }
+.week--preview .wslot { cursor: default; box-shadow: none; }
+.week--preview .week__row { grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr); }
+.week--preview .wslot--empty { min-height: 40px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }

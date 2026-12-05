@@ -6,7 +6,7 @@
    - Data pelajar (tugasan, lencana) TIDAK di sini; ia kekal dalam localStorage.
    Tukar VERSION setiap kali senarai fail di bawah berubah.
    ====================================================== */
-const VERSION = "studyflow-v6";
+const VERSION = "studyflow-v8";
 const APP_CACHE = `${VERSION}-app`;
 const FONT_CACHE = `${VERSION}-fonts`;
 
