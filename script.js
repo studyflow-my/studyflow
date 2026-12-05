@@ -406,8 +406,6 @@
 
     const today = plan && plan[todayIdx].on ? [plan[todayIdx].s1, plan[todayIdx].s2].filter(x => x && x.subject) : [];
     $("#homeSlotCount").textContent = `${today.length} slot`;
-    $("#homeSlotNote").textContent = !state.scheduled ? "Belum ada jadual" : today.length ? "✓ Tiada pertindihan" : "Hari rehat 😌";
-    $("#homeSlotNote").classList.toggle("is-ok", state.scheduled && today.length > 0);
     $("#homeBadgeCount").textContent = BADGES.filter(isEarned).length;
   }
 
