@@ -2231,11 +2231,14 @@
           }
         }
         acct.dirty = false;
+        acct.lastError = "";
         acct.lastSync = Date.now();
         writeMeta({ lastSync: acct.lastSync, dirty: false });
         setSyncStatus("synced");
         if (reason === "manual") toast("✅ Terselaras dengan akaun.");
       } catch (err) {
+        acct.lastError = String((err && (err.message || err.details || err.hint || err.code)) || err);
+        console.warn("[StudyFlow] Gagal menyegerak:", err);
         setSyncStatus(navigator.onLine ? "error" : "offline");
         if (reason === "manual") toast(navigator.onLine ? "⚠️ Gagal menyegerak. Cuba sebentar lagi." : "📡 Tiada internet. Data selamat di peranti ini.");
       }
@@ -2350,7 +2353,8 @@
       $("#acctEmail").textContent = acct.user.email;
       $("#acctSyncIcon").textContent = icon;
       $("#acctSyncText").textContent = long;
-      $("#acctSyncTime").textContent = timeAgo(acct.lastSync);
+      $("#acctSyncTime").textContent = acct.status === "error" && acct.lastError
+        ? `Sebab: ${acct.lastError}` : timeAgo(acct.lastSync);
       $("#syncNowBtn").disabled = acct.status === "syncing";
     }
     $$("[data-auth-tab]").forEach(b => {

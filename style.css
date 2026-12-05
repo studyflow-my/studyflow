@@ -1755,7 +1755,11 @@ button.gtile:active:not(:disabled) { transform: translateY(4px); box-shadow: non
 .profile-acct__text small { color: var(--muted); font-weight: 700; font-size: .8rem; }
 
 #authModal { z-index: 60; }
-.auth-box { padding-top: 58px; }   /* atas modal Profil (50), bawah toast & pop-up lencana */
+.auth-box { padding: 58px 28px 26px; }
+.auth-box .input { padding-block: 10px; font-size: .95rem; }
+.auth-form { gap: 14px; }
+.auth-tabs { margin-bottom: 18px; }
+@media (max-width: 480px) { .auth-box { padding: 54px 18px 20px; } .auth-tab { font-size: .8rem; padding-inline: 4px; white-space: nowrap; } }   /* atas modal Profil (50), bawah toast & pop-up lencana */
 .auth-box { max-width: 440px; }
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; background: #eef3ff; border-radius: 16px; margin-bottom: 16px; }
 .auth-tab { border: 0; border-radius: 12px; padding: 10px 6px; font: inherit; font-weight: 900; font-size: .9rem; color: var(--muted); background: none; cursor: pointer; }

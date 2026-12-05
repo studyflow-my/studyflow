@@ -7,7 +7,7 @@
    - Permintaan ke pelayan akaun (Supabase) tidak disentuh (domain lain).
    Tukar VERSION setiap kali senarai fail di bawah berubah.
    ====================================================== */
-const VERSION = "studyflow-v10";
+const VERSION = "studyflow-v12";
 const APP_CACHE = `${VERSION}-app`;
 const FONT_CACHE = `${VERSION}-fonts`;
 
