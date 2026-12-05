@@ -12,5 +12,5 @@
    ====================================================== */
 window.STUDYFLOW_CONFIG = {
   supabaseUrl: "",
-  supabaseAnonKey: ""
+  supabaseAnonKey: "sb_publishable_0yjyVWLwtUYi5vdflnssoA_u5_qLKxZ"
 };
