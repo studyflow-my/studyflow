@@ -11,6 +11,6 @@
    JANGAN sekali-kali letak kunci "service_role" di sini.
    ====================================================== */
 window.STUDYFLOW_CONFIG = {
-  supabaseUrl: "",
+  supabaseUrl: "sb_publishable_0yjyVWLwtUYi5vdflnssoA_u5_qLKxZ",
   supabaseAnonKey: "sb_publishable_0yjyVWLwtUYi5vdflnssoA_u5_qLKxZ"
 };
