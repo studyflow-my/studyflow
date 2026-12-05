@@ -161,6 +161,7 @@
       <svg class="hero__cat" aria-hidden="true"><use href="#cat-wave"/></svg>
       <div class="hero__tools">
         <span class="chip chip--streak" title="Streak belajar">🔥 <b data-stat="streak">0</b>&nbsp;hari</span>
+        <button type="button" class="chip chip--sync is-loading" id="syncChip" aria-haspopup="dialog" aria-controls="authModal"><span id="syncChipIcon" aria-hidden="true">⏳</span><span class="chip--sync__text" id="syncChipText">Akaun</span></button>
         <button type="button" class="avatar" id="profileBtn" aria-haspopup="dialog" aria-controls="profileModal" aria-label="Buka profil">😺</button>
       </div>
     </header>
@@ -773,6 +774,72 @@
   </div>
 </div>
 
+<!-- ============ MODAL AKAUN (Log Masuk / Daftar / Segerak) ============ -->
+<div class="modal" id="authModal" hidden>
+  <div class="modal__box auth-box" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="modal__tab" id="authTitle">☁️ Akaun StudyFlow</div>
+    <button type="button" class="modal__close" data-auth-close aria-label="Tutup">✕</button>
+
+    <!-- Pelayan belum disambung (config.js kosong) -->
+    <div class="auth-off" id="authOff" hidden>
+      <svg viewBox="0 0 200 100" aria-hidden="true"><use href="#cat-sleep"/></svg>
+      <p><b>Log masuk e-mel belum diaktifkan.</b><br>Buat masa ini semua data disimpan di peranti ini sahaja dan aplikasi berfungsi seperti biasa.</p>
+      <button type="button" class="btn btn--blue btn--block" id="authOffOk" data-auth-close>Faham 👍</button>
+    </div>
+
+    <!-- Log Masuk / Daftar / Lupa kata laluan -->
+    <div id="authForms">
+      <div class="auth-tabs" role="tablist" aria-label="Jenis akaun">
+        <button type="button" role="tab" class="auth-tab is-on" data-auth-tab="login" aria-selected="true">Log Masuk</button>
+        <button type="button" role="tab" class="auth-tab" data-auth-tab="signup" aria-selected="false">Daftar Akaun Baharu</button>
+      </div>
+      <form id="authForm" class="auth-form" novalidate>
+        <label class="auth-field"><span>E-mel</span>
+          <input type="email" id="authEmail" class="input" autocomplete="email" inputmode="email" placeholder="nama@gmail.com" required>
+        </label>
+        <label class="auth-field" id="authPassWrap"><span>Kata laluan</span>
+          <span class="pw">
+            <input type="password" id="authPass" class="input" autocomplete="current-password" minlength="8" placeholder="Sekurang-kurangnya 8 aksara">
+            <button type="button" class="pw__eye" id="authEye" aria-label="Tunjuk kata laluan">👁️</button>
+          </span>
+        </label>
+        <label class="auth-field" id="authPass2Wrap" hidden><span>Ulang kata laluan</span>
+          <input type="password" id="authPass2" class="input" autocomplete="new-password" placeholder="Taip sekali lagi">
+        </label>
+        <small class="auth-hint" id="authHint"></small>
+        <p class="auth-msg" id="authMsg" role="alert" hidden></p>
+        <button type="submit" class="btn btn--blue btn--block" id="authSubmit">🔑 Log Masuk</button>
+        <button type="button" class="auth-link" id="authForgot">Lupa kata laluan?</button>
+      </form>
+      <p class="auth-note">📱 <b>Belum mahu log masuk?</b> Tak apa, kamu boleh terus guna StudyFlow dan data disimpan di peranti ini. Log masuk dengan e-mel jika mahu jadual &amp; peringatan ikut ke phone atau laptop lain.</p>
+    </div>
+
+    <!-- Tetapkan kata laluan baharu (dari pautan e-mel) -->
+    <form id="authNewPass" class="auth-form" hidden>
+      <p class="auth-lead">🔑 Tetapkan kata laluan baharu untuk akaun kamu.</p>
+      <label class="auth-field"><span>Kata laluan baharu</span>
+        <input type="password" id="newPass" class="input" autocomplete="new-password" minlength="8" placeholder="Sekurang-kurangnya 8 aksara">
+      </label>
+      <button type="submit" class="btn btn--green btn--block">Simpan Kata Laluan</button>
+    </form>
+
+    <!-- Sudah log masuk -->
+    <div id="authAccount" hidden>
+      <div class="acct-card">
+        <span class="acct-card__avatar" aria-hidden="true">😺</span>
+        <div><small>Log masuk sebagai</small><b id="acctEmail">-</b></div>
+      </div>
+      <div class="acct-sync">
+        <span class="acct-sync__icon" id="acctSyncIcon" aria-hidden="true">✅</span>
+        <div><b id="acctSyncText">Terselaras dengan akaun</b><small id="acctSyncTime"></small></div>
+      </div>
+      <p class="auth-note">🔁 Jadual, tugasan dan tetapan peringatan diselaraskan sendiri. Buka StudyFlow di peranti lain dan log masuk dengan e-mel yang sama.</p>
+      <button type="button" class="btn btn--green btn--block" id="syncNowBtn">🔄 Segerak Sekarang</button>
+      <button type="button" class="btn btn--ghost btn--block" id="logoutBtn">Log Keluar</button>
+    </div>
+  </div>
+</div>
+
 <!-- ============ MODAL PROFIL ============ -->
 <div class="modal" id="profileModal" hidden>
   <div class="modal__box" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
@@ -798,6 +865,12 @@
     </div>
 
     <div class="profile-body">
+      <!-- Status akaun & penyegerakan -->
+      <div class="profile-acct" id="profileAcct">
+        <span class="profile-acct__icon" id="profileAcctIcon" aria-hidden="true">☁️</span>
+        <div class="profile-acct__text"><b id="profileAcctMain">Belum log masuk</b><small id="profileAcctSub">Disimpan di peranti ini sahaja</small></div>
+        <button type="button" class="soft-chip soft-chip--btn" id="profileAcctBtn">Log Masuk ›</button>
+      </div>
       <!-- Subjek dengan usaha tertinggi + butang Subjek -->
       <section class="top-subj" aria-labelledby="topSubjTitle">
         <span class="top-subj__tab" id="topSubjTitle">👑 Subjek Usaha Tertinggi</span>
@@ -877,6 +950,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+<script src="config.js"></script>
 <script src="script.js"></script>
 <script>
   // Daftar service worker (hanya di laman HTTPS / localhost; diabaikan di CodePen & file://)

@@ -211,17 +211,38 @@
     reminded: {}        // { idTugasan: true } – slot yang sudah diingatkan (elak berulang)
   });
 
-  let state = load();
+  /* ---- Storan ikut akaun ----
+     Tetamu (belum log masuk) : "studyflow-v2"
+     Akaun                    : "studyflow-v2:u:<id akaun>"  (setiap akaun diasingkan)
+     Kata laluan TIDAK pernah disimpan di sini. */
+  const ACTIVE_KEY = "studyflow-active-user";       // id akaun aktif di peranti ini (bukan rahsia)
+  const userKey = id => `${STORE_KEY}:u:${id}`;
+  let storeKey = (() => {
+    try { const id = localStorage.getItem(ACTIVE_KEY); return id ? userKey(id) : STORE_KEY; }
+    catch (e) { return STORE_KEY; }
+  })();
+  const LOCAL_ONLY = ["reminded", "updatedAt"];      // tidak diselaraskan (khusus peranti)
+  const syncable = st => { const o = {}; for (const k in st) if (!LOCAL_ONLY.includes(k)) o[k] = st[k]; return o; };
+  let lastSnap = "";          // salinan terakhir untuk kesan perubahan sebenar
+  let onDirty = null;         // dipanggil bila data berubah (penyegerakan)
 
-  function load() {
+  let state = load();
+  lastSnap = JSON.stringify(syncable(state));
+
+  function load(key = storeKey) {
     try {
-      const raw = localStorage.getItem(STORE_KEY);
+      const raw = localStorage.getItem(key);
       if (raw) return Object.assign(freshState(), JSON.parse(raw));
     } catch (e) { /* localStorage tidak tersedia: guna memori sahaja */ }
     return freshState();
   }
   function save() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* abaikan */ }
+    // updatedAt hanya dinaikkan bila kandungan benar-benar berubah
+    const snap = JSON.stringify(syncable(state));
+    const changed = snap !== lastSnap;
+    if (changed) { state.updatedAt = Date.now(); lastSnap = snap; }
+    try { localStorage.setItem(storeKey, JSON.stringify(state)); } catch (e) { /* abaikan */ }
+    if (changed && onDirty) onDirty();
   }
 
   /* ---------------- KIRAAN ---------------- */
@@ -962,7 +983,9 @@
     state.scheduled = true;
     save();
     draft = null;
-    toast(`Jadual disimpan! ${count} sesi untuk ${PLAN_WEEKS} minggu. 🎉 Tambah ke kalendar telefon di Kalendar → 📅.`);
+    toast(cloud.configured && !acct.user
+      ? `Jadual disimpan! 🎉 Log masuk dengan e-mel (☁️ di atas) supaya jadual ikut ke peranti lain.`
+      : `Jadual disimpan! ${count} sesi untuk ${PLAN_WEEKS} minggu. 🎉 Tambah ke kalendar telefon di Kalendar → 📅.`);
     go("home");
     checkBadges();
   }
@@ -2064,6 +2087,418 @@
   // Simpan masa fokus jika tab ditutup semasa pemasa berjalan
   window.addEventListener("pagehide", save);
 
+  /* ======================================================
+     AKAUN E-MEL & PENYEGERAKAN MERENTAS PERANTI
+     ------------------------------------------------------
+     Lapisan 1 – CloudAdapter : bercakap dengan pelayan (Supabase).
+                                Antara muka sama boleh diganti (contoh Firebase).
+     Lapisan 2 – Sync         : bandingkan updatedAt, tarik/tolak data, elak gelung.
+     Lapisan 3 – UI Akaun     : modal Log Masuk / Daftar, cip status di header.
+     Konfigurasi dalam config.js (window.STUDYFLOW_CONFIG). Tanpa konfigurasi,
+     aplikasi berjalan dalam "mod peranti ini" seperti biasa.
+     ====================================================== */
+  const CFG = window.STUDYFLOW_CONFIG || {};
+  const SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+  const TABLE = CFG.table || "studyflow_data";
+
+  // ---------- Lapisan 1: penyesuai Supabase ----------
+  function supabaseAdapter() {
+    let sb = null;
+    const listeners = [];
+    const ok = Boolean(CFG.supabaseUrl && CFG.supabaseAnonKey);
+    return {
+      configured: ok,
+      async init() {
+        if (!ok) return null;
+        const mod = await import(SUPABASE_CDN);
+        sb = mod.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "studyflow-auth" }
+        });
+        sb.auth.onAuthStateChange((event, session) => listeners.forEach(fn => fn(event, session ? session.user : null)));
+        const { data } = await sb.auth.getSession();
+        return data.session ? data.session.user : null;
+      },
+      onChange(fn) { listeners.push(fn); },
+      async signUp(email, password) {
+        const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+        if (error) throw error;
+        return { user: data.user, needsConfirm: !data.session };
+      },
+      async signIn(email, password) {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        return data.user;
+      },
+      async signOut() { const { error } = await sb.auth.signOut(); if (error) throw error; },
+      async resetPassword(email) {
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+        if (error) throw error;
+      },
+      async updatePassword(password) { const { error } = await sb.auth.updateUser({ password }); if (error) throw error; },
+      // Dokumen data akaun: { data, updatedAt } atau null jika belum ada
+      async fetchDoc() {
+        const { data, error } = await sb.from(TABLE).select("data, updated_at").maybeSingle();
+        if (error) throw error;
+        return data ? { data: data.data, updatedAt: Number(data.updated_at) || 0 } : null;
+      },
+      // Simpan HANYA jika lebih baharu daripada awan (disemak di pelayan: fungsi sf_save)
+      async saveDoc(doc, updatedAt) {
+        const { data, error } = await sb.rpc("sf_save", { p_data: doc, p_updated_at: updatedAt });
+        if (error) throw error;
+        const row = Array.isArray(data) ? data[0] : data;
+        return { updatedAt: Number(row && row.updated_at) || updatedAt, applied: Boolean(row && row.applied) };
+      }
+    };
+  }
+  // Untuk ujian: window.STUDYFLOW_CLOUD boleh membekalkan penyesuai lain dengan antara muka yang sama
+  const cloud = window.STUDYFLOW_CLOUD || supabaseAdapter();
+
+  // ---------- Lapisan 2: penyegerakan ----------
+  const SYNC_DEBOUNCE_MS = 5000;     // tunggu sekejap selepas perubahan sebelum hantar
+  const SYNC_MIN_GAP_MS = 30000;     // jarak minimum antara hantaran automatik
+  const SYNC_FOCUS_GAP_MS = 20000;   // jarak minimum semakan bila kembali ke tab
+  const acct = { user: null, status: cloud.configured ? "loading" : "off", lastSync: 0, dirty: false };
+  let syncBusy = null, syncAgain = false, pushTimer = null, lastPush = 0, lastFocusSync = 0, applyingRemote = false;
+  const metaKey = () => storeKey + ":meta";
+  const readMeta = () => { try { return JSON.parse(localStorage.getItem(metaKey()) || "{}"); } catch (e) { return {}; } };
+  const writeMeta = m => { try { localStorage.setItem(metaKey(), JSON.stringify(m)); } catch (e) { /* abaikan */ } };
+
+  function setSyncStatus(st) { acct.status = st; renderAccount(); }
+
+  onDirty = () => {
+    if (applyingRemote || !acct.user) return;
+    acct.dirty = true;
+    writeMeta({ ...readMeta(), dirty: true });
+    if (acct.status !== "syncing") setSyncStatus("pending");
+    clearTimeout(pushTimer);
+    const wait = Math.max(SYNC_DEBOUNCE_MS, SYNC_MIN_GAP_MS - (Date.now() - lastPush));
+    pushTimer = setTimeout(() => syncNow("auto"), wait);
+  };
+
+  // Ganti data di skrin dengan versi lain (dari awan / akaun lain) tanpa mencetuskan hantaran balik
+  function replaceState(next, updatedAt, keepReminded = false) {
+    applyingRemote = true;
+    const keep = state.reminded || {};
+    state = Object.assign(freshState(), next);
+    if (keepReminded) state.reminded = keep;            // peringatan yang sudah dipaparkan di peranti ini
+    if (updatedAt !== undefined) state.updatedAt = updatedAt;
+    lastSnap = JSON.stringify(syncable(state));
+    try { localStorage.setItem(storeKey, JSON.stringify(state)); } catch (e) { /* abaikan */ }
+    applyingRemote = false;
+    afterStateReplaced();
+  }
+
+  function afterStateReplaced() {
+    draft = null;                          // buang draf jadual lama
+    topUpPlan();                           // sambung sesi 4 minggu untuk jadual baharu
+    if (typeof lofiSetVolume === "function" && state.music) lofiSetVolume(state.music.vol);
+    drawTimer();
+    const cur = document.querySelector(".view:not([hidden])");
+    const view = cur ? cur.dataset.panel : "home";
+    go(view === "empty" || view === "home" ? "home" : view);
+    checkBadges(true);
+    checkReminders();
+  }
+
+  async function pushLocal() {
+    const res = await cloud.saveDoc(syncable(state), state.updatedAt || Date.now());
+    lastPush = Date.now();
+    return res;
+  }
+
+  // Satu pusingan penyegerakan. Dikunci supaya tiada dua pusingan serentak (elak race / gelung).
+  async function syncNow(reason = "manual") {
+    if (!acct.user || !cloud.configured) return;
+    if (syncBusy) { syncAgain = true; return syncBusy; }
+    clearTimeout(pushTimer);
+    const uid = acct.user.id;
+    syncBusy = (async () => {
+      setSyncStatus("syncing");
+      try {
+        const remote = await cloud.fetchDoc();
+        if (!acct.user || acct.user.id !== uid) return;            // log keluar / tukar akaun semasa menunggu
+        const localTs = Number(state.updatedAt) || 0;
+        if (!remote) {
+          await pushLocal();
+        } else if (remote.updatedAt > localTs) {
+          replaceState(remote.data, remote.updatedAt, true);       // awan lebih baharu → tarik
+          if (reason !== "login" && reason !== "start") toast("☁️ Jadual dikemas kini dari peranti lain.");
+        } else if (localTs > remote.updatedAt) {
+          const r = await pushLocal();                               // tempatan lebih baharu → tolak
+          if (!r.applied) {                                          // awan berubah sementara itu → ambil yang terbaharu
+            const again = await cloud.fetchDoc();
+            if (again && again.updatedAt > (Number(state.updatedAt) || 0)) replaceState(again.data, again.updatedAt, true);
+          }
+        }
+        acct.dirty = false;
+        acct.lastSync = Date.now();
+        writeMeta({ lastSync: acct.lastSync, dirty: false });
+        setSyncStatus("synced");
+        if (reason === "manual") toast("✅ Terselaras dengan akaun.");
+      } catch (err) {
+        setSyncStatus(navigator.onLine ? "error" : "offline");
+        if (reason === "manual") toast(navigator.onLine ? "⚠️ Gagal menyegerak. Cuba sebentar lagi." : "📡 Tiada internet. Data selamat di peranti ini.");
+      }
+    })();
+    try { await syncBusy; } finally {
+      syncBusy = null;
+      if (syncAgain) { syncAgain = false; syncNow("again"); }
+    }
+  }
+
+  // Tukar ke ruang data akaun (data setiap akaun diasingkan)
+  async function enterAccount(user, reason) {
+    const sameUser = acct.user && acct.user.id === user.id;
+    acct.user = user;
+    if (!sameUser && storeKey !== userKey(user.id)) {
+      save();                                                   // simpan data tetamu dahulu
+      const guest = syncable(state);
+      const guestHasData = Boolean(state.scheduled || state.tasks.length);
+      storeKey = userKey(user.id);
+      try { localStorage.setItem(ACTIVE_KEY, user.id); } catch (e) { /* abaikan */ }
+      const cached = localStorage.getItem(storeKey);
+      if (cached) {
+        replaceState(load(), undefined);
+      } else {
+        let remote = null;
+        try { remote = await cloud.fetchDoc(); } catch (e) { /* offline: teruskan */ }
+        if (!acct.user || acct.user.id !== user.id) return;
+        if (remote) replaceState(remote.data, remote.updatedAt);
+        else if (guestHasData) {                                  // akaun baharu: bawa data peranti ini
+          replaceState(guest, Date.now());
+          try { localStorage.removeItem(STORE_KEY); } catch (e) { /* abaikan */ }   // data kini milik akaun ini sahaja
+          toast("📦 Jadual di peranti ini dipindahkan ke akaun kamu.");
+        } else replaceState(freshState(), 0);
+      }
+    }
+    acct.lastSync = readMeta().lastSync || 0;
+    renderAccount();
+    await syncNow(reason);
+  }
+
+  // Keluar dari ruang akaun → kembali ke data tetamu peranti ini
+  function leaveAccount({ wipe }) {
+    const id = acct.user ? acct.user.id : null;
+    clearTimeout(pushTimer);
+    acct.user = null; acct.dirty = false;
+    if (wipe && id) { try { localStorage.removeItem(userKey(id)); localStorage.removeItem(userKey(id) + ":meta"); } catch (e) { /* abaikan */ } }
+    try { localStorage.removeItem(ACTIVE_KEY); } catch (e) { /* abaikan */ }
+    storeKey = STORE_KEY;
+    replaceState(load(), undefined);
+    setSyncStatus(cloud.configured ? "guest" : "off");
+  }
+
+  async function logout() {
+    if (!acct.user) return;
+    if (acct.dirty || readMeta().dirty) await syncNow("logout");
+    if (acct.dirty || readMeta().dirty) {
+      if (!confirm("Ada perubahan yang belum diselaraskan (tiada internet?). Jika log keluar sekarang, perubahan itu akan hilang dari peranti ini. Teruskan?")) return;
+    }
+    try { await cloud.signOut(); } catch (e) { /* tetap keluar di peranti ini */ }
+    leaveAccount({ wipe: true });
+    closeAuth();
+    toast("👋 Kamu sudah log keluar. Data akaun dibuang dari peranti ini.");
+  }
+
+  // ---------- Lapisan 3: UI akaun ----------
+  const SYNC_LABEL = {
+    off:     ["📱", "Peranti ini", "Disimpan di peranti ini sahaja"],
+    loading: ["⏳", "Memuatkan…", "Menyemak akaun…"],
+    guest:   ["☁️", "Log Masuk", "Disimpan di peranti ini sahaja"],
+    synced:  ["✅", "Terselaras", "Terselaras dengan akaun"],
+    pending: ["🕓", "Menunggu", "Perubahan menunggu untuk diselaraskan"],
+    syncing: ["🔄", "Menyegerak…", "Sedang menyegerak…"],
+    offline: ["📡", "Offline", "Tiada internet: tersimpan di peranti ini"],
+    error:   ["⚠️", "Belum selaras", "Gagal menyegerak, akan dicuba semula"]
+  };
+  const timeAgo = ms => {
+    if (!ms) return "Belum pernah diselaraskan";
+    const s = Math.round((Date.now() - ms) / 1000);
+    return s < 60 ? "Diselaraskan sebentar tadi" : s < 3600 ? `Diselaraskan ${Math.floor(s / 60)} minit lalu` : `Diselaraskan ${new Date(ms).toLocaleString("ms-MY", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })}`;
+  };
+
+  function renderAccount() {
+    const inAcct = storeKey !== STORE_KEY;              // data akaun dibuka tanpa sambungan
+    const st = acct.user ? acct.status : !cloud.configured ? "off" : acct.status === "loading" ? "loading" : inAcct ? "offline" : "guest";
+    const [icon, short, long] = SYNC_LABEL[st] || SYNC_LABEL.guest;
+    const chip = $("#syncChip");
+    if (chip) {
+      chip.className = "chip chip--sync is-" + st;
+      $("#syncChipIcon").textContent = icon;
+      $("#syncChipText").textContent = short;
+      chip.title = acct.user ? `${acct.user.email} · ${long}` : long;
+    }
+    const row = $("#profileAcct");
+    if (row) {
+      $("#profileAcctIcon").textContent = icon;
+      $("#profileAcctMain").textContent = acct.user ? acct.user.email : inAcct ? "Akaun (offline)" : "Belum log masuk";
+      $("#profileAcctSub").textContent = acct.user ? long : (cloud.configured ? "Disimpan di peranti ini sahaja" : "Mod peranti ini");
+      $("#profileAcctBtn").textContent = acct.user ? "Urus ›" : "Log Masuk ›";
+    }
+    if (!$("#authModal").hidden) renderAuthModal();
+  }
+
+  let authMode = "login";     // login | signup | reset | newpass
+  function renderAuthModal() {
+    const off = !cloud.configured;
+    $("#authOff").hidden = !off;
+    $("#authForms").hidden = off || Boolean(acct.user) || authMode === "newpass";
+    $("#authNewPass").hidden = off || authMode !== "newpass";
+    $("#authAccount").hidden = off || !acct.user || authMode === "newpass";
+    if (acct.user) {
+      const [icon, , long] = SYNC_LABEL[acct.status] || SYNC_LABEL.synced;
+      $("#acctEmail").textContent = acct.user.email;
+      $("#acctSyncIcon").textContent = icon;
+      $("#acctSyncText").textContent = long;
+      $("#acctSyncTime").textContent = timeAgo(acct.lastSync);
+      $("#syncNowBtn").disabled = acct.status === "syncing";
+    }
+    $$("[data-auth-tab]").forEach(b => {
+      const on = b.dataset.authTab === (authMode === "reset" ? "login" : authMode);
+      b.classList.toggle("is-on", on); b.setAttribute("aria-selected", String(on));
+    });
+    const signup = authMode === "signup", reset = authMode === "reset";
+    $("#authPassWrap").hidden = reset;
+    $("#authPass2Wrap").hidden = !signup;
+    $("#authPass").autocomplete = signup ? "new-password" : "current-password";
+    $("#authSubmit").textContent = signup ? "✨ Daftar Akaun" : reset ? "📧 Hantar Pautan Set Semula" : "🔑 Log Masuk";
+    $("#authForgot").textContent = reset ? "‹ Kembali ke Log Masuk" : "Lupa kata laluan?";
+    $("#authForgot").hidden = signup;
+    $("#authHint").textContent = signup ? "Kata laluan sekurang-kurangnya 8 aksara." : reset ? "Kami akan hantar pautan untuk tetapkan kata laluan baharu." : "";
+  }
+
+  function authMsg(text, kind = "error") {
+    const el = $("#authMsg");
+    el.hidden = !text; el.textContent = text || "";
+    el.className = "auth-msg is-" + kind;
+  }
+  function friendlyAuthError(err) {
+    const m = String((err && (err.message || err.error_description)) || err || "").toLowerCase();
+    if (!navigator.onLine || m.includes("fetch") || m.includes("network")) return "📡 Tiada sambungan internet. Cuba lagi bila online.";
+    if (m.includes("invalid login")) return "E-mel atau kata laluan salah. Cuba lagi.";
+    if (m.includes("already registered") || m.includes("already been registered")) return "E-mel ini sudah didaftarkan. Cuba Log Masuk.";
+    if (m.includes("not confirmed")) return "E-mel belum disahkan. Semak peti masuk (dan folder spam) untuk pautan pengesahan.";
+    if (m.includes("rate") || m.includes("too many")) return "Terlalu banyak cubaan. Tunggu sebentar, kemudian cuba lagi.";
+    if (m.includes("password")) return "Kata laluan tidak diterima. Guna sekurang-kurangnya 8 aksara.";
+    return "Maaf, ada masalah. Cuba lagi sebentar.";
+  }
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+  function openAuth(mode) {
+    if (mode) authMode = mode;
+    authMsg("");
+    $("#authModal").hidden = false;
+    document.body.classList.add("modal-open");
+    renderAuthModal();
+    const f = acct.user ? $("#syncNowBtn") : (cloud.configured ? $("#authEmail") : $("#authOffOk"));
+    if (f) setTimeout(() => f.focus(), 30);
+  }
+  function closeAuth() {
+    $("#authModal").hidden = true;
+    if ($("#profileModal").hidden) document.body.classList.remove("modal-open");
+    $("#authPass").value = ""; $("#authPass2").value = ""; $("#newPass").value = "";   // jangan simpan kata laluan
+    if (authMode === "newpass") authMode = "login";
+  }
+
+  let authBusy = false;
+  $("#authForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (authBusy) return;
+    const email = $("#authEmail").value.trim().toLowerCase();
+    const pass = $("#authPass").value;
+    if (!EMAIL_RE.test(email)) { authMsg("Masukkan e-mel yang sah, contoh nama@gmail.com."); $("#authEmail").focus(); return; }
+    if (authMode !== "reset") {
+      if (pass.length < 8) { authMsg("Kata laluan mesti sekurang-kurangnya 8 aksara."); $("#authPass").focus(); return; }
+      if (authMode === "signup" && pass !== $("#authPass2").value) { authMsg("Kata laluan tidak sama. Taip semula."); $("#authPass2").focus(); return; }
+    }
+    authBusy = true; $("#authSubmit").disabled = true; authMsg("⏳ Sebentar…", "info");
+    try {
+      if (authMode === "signup") {
+        const r = await cloud.signUp(email, pass);
+        if (r.needsConfirm) { authMsg("📧 Akaun dicipta! Semak e-mel kamu dan tekan pautan pengesahan, kemudian Log Masuk di sini.", "ok"); authMode = "login"; renderAuthModal(); }
+        else { authMsg(""); }
+      } else if (authMode === "reset") {
+        await cloud.resetPassword(email);
+        authMsg("📧 Jika e-mel ini berdaftar, pautan set semula telah dihantar. Semak peti masuk kamu.", "ok");
+      } else {
+        await cloud.signIn(email, pass);
+        authMsg("");
+      }
+    } catch (err) { authMsg(friendlyAuthError(err)); }
+    finally { authBusy = false; $("#authSubmit").disabled = false; $("#authPass").value = ""; $("#authPass2").value = ""; }
+  });
+
+  $("#authNewPass").addEventListener("submit", async e => {
+    e.preventDefault();
+    const p = $("#newPass").value;
+    if (p.length < 8) { authMsg("Kata laluan mesti sekurang-kurangnya 8 aksara."); return; }
+    try { await cloud.updatePassword(p); authMode = "login"; toast("🔑 Kata laluan baharu disimpan."); closeAuth(); }
+    catch (err) { authMsg(friendlyAuthError(err)); }
+    finally { $("#newPass").value = ""; }
+  });
+
+  $("#authModal").addEventListener("click", e => {
+    const t = e.target;
+    if (t.id === "authModal" || t.closest("[data-auth-close]")) { closeAuth(); return; }
+    const tab = t.closest("[data-auth-tab]");
+    if (tab) { authMode = tab.dataset.authTab; authMsg(""); renderAuthModal(); return; }
+    if (t.closest("#authForgot")) { authMode = authMode === "reset" ? "login" : "reset"; authMsg(""); renderAuthModal(); return; }
+    if (t.closest("#authEye")) {
+      const show = $("#authPass").type === "password";
+      $("#authPass").type = $("#authPass2").type = show ? "text" : "password";
+      $("#authEye").setAttribute("aria-label", show ? "Sembunyi kata laluan" : "Tunjuk kata laluan");
+      $("#authEye").textContent = show ? "🙈" : "👁️";
+      return;
+    }
+    if (t.closest("#syncNowBtn")) { syncNow("manual"); return; }
+    if (t.closest("#logoutBtn")) { logout(); return; }
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#authModal").hidden) closeAuth(); });
+  $("#syncChip").addEventListener("click", () => openAuth());
+  $("#profileAcctBtn").addEventListener("click", () => openAuth());
+
+  // Penyegerakan automatik: bila kembali ke tab, bila online semula, dan setiap 2 minit
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      if (acct.user && acct.dirty) syncNow("hide");                  // cuba hantar sebelum tab ditutup
+      return;
+    }
+    if (acct.user && Date.now() - lastFocusSync > SYNC_FOCUS_GAP_MS) { lastFocusSync = Date.now(); syncNow("focus"); }
+    renderAccount();
+  });
+  window.addEventListener("online", () => {
+    if (acct.user) syncNow("online");
+    else if (cloud.configured && !acctReady) startAccount();          // cuba sambung semula ke pelayan
+  });
+  window.addEventListener("offline", () => { if (acct.user) setSyncStatus("offline"); });
+  setInterval(() => { if (acct.user && !document.hidden) syncNow("interval"); else renderAccount(); }, 120000);
+
+  // Mula: pulihkan sesi (jika ada) tanpa menyekat aplikasi
+  let acctReady = false, acctListening = false;
+  async function startAccount() {
+    renderAccount();
+    if (!cloud.configured) return;
+    if (!acctListening) { acctListening = true; cloud.onChange((event, user) => {
+      if (event === "PASSWORD_RECOVERY") { openAuth("newpass"); return; }
+      if (event === "SIGNED_IN" && user && (!acct.user || acct.user.id !== user.id)) {
+        enterAccount(user, "login").then(() => {
+          if (!$("#authModal").hidden && authMode !== "newpass") { closeAuth(); toast(`👋 Selamat datang, ${user.email}!`); }
+        });
+      }
+      if (event === "SIGNED_OUT" && acct.user) leaveAccount({ wipe: false });
+    }); }
+    try {
+      const user = await cloud.init();
+      acctReady = true;
+      if (user) await enterAccount(user, "start");
+      else if (storeKey !== STORE_KEY) leaveAccount({ wipe: false });   // sesi tamat: kembali ke data tetamu
+      else setSyncStatus("guest");
+    } catch (err) {
+      // tiada internet / CDN gagal: kekal guna data di peranti ini
+      setSyncStatus(storeKey !== STORE_KEY ? "offline" : "guest");
+    }
+  }
+
   /* ---------------- MULA ---------------- */
   drawTimer();
   const hadOldSchedule = state.scheduled && !Array.isArray(state.plan);
@@ -2071,6 +2506,7 @@
   go("home");
   if (hadOldSchedule) toast("🗓️ Jadual kamu dikemas kini: maksimum 2 slot sehari, tiada lagi pertindihan. Semak di Jadual Pintar.");
   checkBadges(true);   // selaraskan lencana tanpa pop-up semasa buka aplikasi
+  startAccount();      // akaun e-mel & penyegerakan (tidak menyekat aplikasi)
 
   // Peringatan: semak segera, kemudian setiap 20 saat, dan bila kembali ke tab
   checkReminders();

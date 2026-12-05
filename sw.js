@@ -4,9 +4,10 @@
      guna salinan cache bila offline.
    - Fon Google: guna cache dahulu (jarang berubah).
    - Data pelajar (tugasan, lencana) TIDAK di sini; ia kekal dalam localStorage.
+   - Permintaan ke pelayan akaun (Supabase) tidak disentuh (domain lain).
    Tukar VERSION setiap kali senarai fail di bawah berubah.
    ====================================================== */
-const VERSION = "studyflow-v9";
+const VERSION = "studyflow-v10";
 const APP_CACHE = `${VERSION}-app`;
 const FONT_CACHE = `${VERSION}-fonts`;
 
@@ -14,6 +15,7 @@ const APP_SHELL = [
   "./",
   "./index.html",
   "./style.css",
+  "./config.js",
   "./script.js",
   "./manifest.json",
   "./icons/icon-192.png",
